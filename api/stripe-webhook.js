@@ -51,7 +51,7 @@ return res.status(200).json({ received: true, skipped: true });
 
 const { error } = await supabase
 .from('studios')
-.update({ unlocked: true, stripe_customer_id: stripeCustomerId, tier })
+.update({ unlocked: true, stripe_customer_id: stripeCustomerId, tier, paid_at: new Date().toISOString() })
 .eq('id', studioId);
 
 if (error) {

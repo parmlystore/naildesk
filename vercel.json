@@ -1,4 +1,5 @@
 {
+  "crons": [{ "path": "/api/accounting-cron", "schedule": "0 22 * * *" }],
   "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }],
   "headers": [
     {

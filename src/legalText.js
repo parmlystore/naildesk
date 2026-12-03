@@ -1,0 +1,65 @@
+// Terms, Privacy Policy and Tax Disclaimer shown in the agree pop-up.
+// DRAFT for Leona's review — text taken from the "Parmly Terms, Privacy Policy
+// and Tax Disclaimer (Draft)" document. Change TERMS_VERSION whenever the
+// wording changes, so each customer's saved acceptance shows which text they saw.
+
+export const TERMS_VERSION = '2026-12-04-draft';
+
+export const AGREE_LABEL =
+  'I have read and agree to the Terms of Service and Privacy Policy. I understand this is a bookkeeping service only and does not include tax, GST or BAS advice.';
+
+export const MARKETING_LABEL =
+  'Yes, send me news and offers by email (optional). I can unsubscribe at any time.';
+
+export const LEGAL_SECTIONS = [
+  {
+    title: '1. Terms of Service',
+    items: [
+      ['Who we are.', 'These terms apply to products and services sold by Parmly Store and Ollie Consult ("we", "us"), including NailDesk, StudioDesk and related add-ons. Contact: account@ollieconsult.com.'],
+      ['Acceptance.', 'You must tick the box to accept these terms and the Privacy Policy before you pay or upload any statements. We record the date and time of your acceptance.'],
+      ['What you get.', 'Basic (A$99, one-time): the management app, with manual calendar entry. Pro (A$399, one-time): everything in Basic plus the online booking link, email confirmations and reminders, double-booking protection and deposit instructions. Prices are in Australian dollars. "One-time" means you pay once for the product. It does not mean we must run the service forever (see Service continuity below).'],
+      ['Upgrades.', 'You can upgrade from Basic to Pro by paying the price difference (A$300).'],
+      ['Fair use.', 'Email sending, storage and bookings are subject to reasonable limits so the service stays stable for everyone. We will contact you before restricting an account.'],
+      ['Service continuity.', "We intend to keep the service running. If we ever close a product, we will give at least 12 months' written notice and let you export your data."],
+      ['Refunds.', 'You can request a refund within 14 days of purchase, provided you have not materially used the product. Nothing in these terms limits your rights under the Australian Consumer Law.'],
+      ['Your responsibilities.', 'You are responsible for the accuracy of the information you enter, for keeping your login secure, and for your own tax, legal and licensing obligations.'],
+      ['Liability.', 'To the extent the law allows, our liability is limited to the amount you paid us for the product or service in the previous 12 months. This does not exclude any guarantee or right that cannot be excluded under the Australian Consumer Law.'],
+      ['Changes.', 'We may update these terms. We will notify you of material changes by email.'],
+      ['Governing law.', 'The laws of New South Wales, Australia.'],
+    ],
+  },
+  {
+    title: '2. Monthly Bank Reconciliation Add-on',
+    items: [
+      ['What it is.', 'A bookkeeping service: we match transactions on your bank or card statements to your own records and return a reconciled file.'],
+      ['Price and scope.', 'Standard price: A$150 per month, for 1 to 2 statements, up to 300 transactions in total. NailDesk customers: A$110 per month for 12 months from the date of their NailDesk purchase, then the standard price applies. We will email you one month before the discount ends. Extra transactions: A$0.50 per transaction above the limit. Delivery: within 5 business days of receiving complete statements after month end.'],
+      ['What you must provide.', 'Complete, readable statements and any records needed to identify transactions. If statements are incomplete or very disorganised, we may charge extra after telling you first.'],
+      ['Payment.', 'Billed monthly in advance. Work already started is not refundable.'],
+      ['Bookkeeping only.', 'This service does not include tax, GST or BAS advice (see section 4).'],
+    ],
+  },
+  {
+    title: '3. Privacy Policy',
+    items: [
+      ['What we collect.', 'Your name, email, phone, business name and the business data you enter (clients, bookings, income and expenses). For the reconciliation add-on, we also receive your bank and card statements.'],
+      ['Why we collect it.', 'To provide and support the products, process payments, send confirmations and reminders, and deliver the reconciliation service. We will also email you about your plan, price changes and the end of any discount. If you tick the optional box, we will send you news and offers, and you can unsubscribe at any time.'],
+      ['Where it is stored.', 'Your data is stored in a managed database hosted in Sydney, Australia. The app is delivered through a global network for speed. Payments are processed by Stripe. Emails are sent through Resend. These providers may process data in other countries.'],
+      ['Security.', "Data is encrypted in transit and at rest. Each business's data is separated from other businesses. Statements you upload are used only for your reconciliation, are accessible only to authorised staff, and are not shared with anyone else."],
+      ['We do not sell your data.', 'We do not sell or rent your information, and we do not share it except with the providers above or where the law requires.'],
+      ['Retention and deletion.', 'App data is kept while your account is active. If you close your account, we hold it for a short period so you can export it, then delete it permanently. Uploaded bank statements and reconciliation files are deleted 90 days after delivery unless you ask us to delete them sooner or to keep them longer.'],
+      ['Your rights.', 'You can ask to access, correct or delete your personal information by emailing account@ollieconsult.com. If you are unhappy with how we handle a request, you can complain to the Office of the Australian Information Commissioner.'],
+      ["Your clients' data.", 'If you enter your own clients\' details into the app, you are responsible for having their permission to do so and for telling them how you use their information.'],
+      ['Breaches.', 'If a data breach is likely to cause you serious harm, we will notify you and the relevant authority as required by law.'],
+    ],
+  },
+  {
+    title: '4. Tax Disclaimer and Exclusion',
+    items: [
+      ['Bookkeeping only.', 'Our products and the reconciliation add-on provide software and bookkeeping services only. We do not provide tax advice, GST advice, BAS services, tax agent services or tax return services.'],
+      ['No advice.', 'Nothing in the app, on our websites, in our emails or in our reconciled files is tax, legal or financial advice. Categories, reports and totals are based on the information you provide. You should not rely on them to lodge any tax or BAS return.'],
+      ['Referral.', 'For tax, GST, BAS, income tax or payroll tax questions, we can refer you to a registered tax agent or BAS agent. We do not supervise or guarantee their services, and you engage them directly.'],
+      ['Your responsibility.', 'You remain responsible for your own tax obligations, records and lodgements, and for choosing an appropriate registered professional.'],
+      ['Limit.', 'To the extent the law allows, we are not liable for any tax outcome, penalty or loss arising from your use of our products or services.'],
+    ],
+  },
+];

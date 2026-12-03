@@ -125,3 +125,33 @@ body { background: #fff; }
 .btn-sm { padding: 8px 16px; font-size: 12px; }
 .manual-form { background: var(--bg); border: 1px solid var(--border); border-radius: 4px; padding: 16px; margin-bottom: 16px; }
 .field textarea { width: 100%; padding: 11px 13px; border: 1px solid var(--border); border-radius: 3px; font-family: inherit; font-size: 14px; background: var(--bg); color: var(--ink); }
+
+/* ── Accounting add-on ── */
+.tag.amber { background: var(--amber-light); color: var(--amber); }
+.tag.done { background: var(--pink-light); color: var(--ink-soft); }
+.acc-box { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; background: var(--card); border: 1px solid var(--border); border-left: 3px solid var(--pink-dark); border-radius: 5px; padding: 18px 22px; margin-bottom: 18px; }
+.acc-title { font-family: var(--fd); font-size: 1.15rem; margin-top: 4px; }
+.acc-card { background: var(--card); border: 1px solid var(--border); border-radius: 5px; padding: 22px; margin-bottom: 8px; }
+.acc-list { margin: 0 0 18px; padding-left: 18px; line-height: 1.8; font-size: 14px; }
+.acc-upload { display: flex; gap: 16px; align-items: flex-end; flex-wrap: wrap; }
+.acc-upload .field select { padding: 11px 13px; border: 1px solid var(--border); border-radius: 3px; background: var(--bg); font-family: inherit; font-size: 14px; }
+.acc-h { font-family: var(--fd); font-weight: 500; margin: 28px 0 12px; }
+.ok-msg { background: var(--green-light); color: var(--green); font-size: 13px; padding: 10px 14px; border-radius: 3px; }
+.link { color: var(--pink-dark); cursor: pointer; text-decoration: underline; }
+.thread { display: flex; flex-direction: column; gap: 10px; }
+.msg { max-width: 80%; padding: 10px 14px; border-radius: 8px; font-size: 14px; line-height: 1.5; white-space: pre-wrap; }
+.msg.mine { align-self: flex-end; background: var(--pink-light); }
+.msg.theirs { align-self: flex-start; background: var(--card); border: 1px solid var(--border); }
+.msg-meta { font-size: 11px; color: var(--ink-soft); margin-bottom: 3px; text-transform: capitalize; }
+.inline-form input[type=text] { flex: 1; min-width: 200px; }
+.modal-backdrop { position: fixed; inset: 0; background: rgba(44,36,32,.55); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 100; }
+.modal { background: var(--card); border-radius: 6px; max-width: 620px; width: 100%; max-height: 92vh; overflow: auto; padding: 26px; }
+.modal h2 { font-family: var(--fd); margin: 0 0 4px; }
+.legal-scroll { border: 1px solid var(--border); background: var(--bg); border-radius: 4px; padding: 14px 16px; max-height: 260px; overflow: auto; margin: 14px 0; font-size: 13px; line-height: 1.55; }
+.legal-scroll h3 { font-size: 14px; margin: 14px 0 6px; }
+.legal-scroll h3:first-child { margin-top: 0; }
+.legal-scroll p { margin: 0 0 8px; }
+.check-row { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; line-height: 1.5; margin-bottom: 12px; cursor: pointer; }
+.check-row input { margin-top: 3px; }
+.modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 8px; }
+.modal-actions .btn:disabled { opacity: .5; cursor: not-allowed; }

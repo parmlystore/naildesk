@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from './supabaseClient.js';
+import { Accounting, AccountingBox, AdminConsole, AgreeModal, ADMIN_EMAIL } from './Accounting.jsx';
 
 const NAV = [
 { key: 'overview', label: 'Dashboard' },
@@ -10,11 +11,12 @@ const NAV = [
 { key: 'pricelist', label: 'Price list' },
 { key: 'todo', label: 'To-do' },
 { key: 'stock', label: 'Stock' },
+{ key: 'accounting', label: 'Accounting' },
 ];
 
 const PLANS = [
-{ key: 'basic', label: 'Basic', price: '$399', blurb: 'Full studio management app. Clients, finances, price list. Manual calendar entry.' },
-{ key: 'pro', label: 'Pro', price: '$799', blurb: 'Everything in Basic, plus 24/7 online booking, email confirmations and deposit handling.' },
+{ key: 'basic', label: 'Basic', price: '$99', blurb: 'Full studio management app. Clients, finances, price list. Manual calendar entry.' },
+{ key: 'pro', label: 'Pro', price: '$399', blurb: 'Everything in Basic, plus 24/7 online booking, email confirmations and deposit handling.' },
 ];
 
 export default function Dashboard({ session }) {
@@ -33,6 +35,8 @@ setLoadingStudio(false);
 useEffect(() => {
 if (studio) document.title = studio.name + ' · Dashboard';
 }, [studio]);
+
+if (session.user.email === ADMIN_EMAIL) return <AdminConsole />;
 
 if (loadingStudio) return <div className="main">Loading…</div>;
 
@@ -60,7 +64,7 @@ return (
 </div>
 </nav>
 <div className="main">
-{page === 'overview' && <Overview studio={studio} />}
+{page === 'overview' && <Overview studio={studio} onOpen={setPage} />}
 {page === 'bookings' && <Bookings studio={studio} />}
 {page === 'bookingsettings' && <BookingSettings studio={studio} />}
 {page === 'clients' && <Clients studio={studio} />}
@@ -68,6 +72,7 @@ return (
 {page === 'pricelist' && <PriceList studio={studio} />}
 {page === 'todo' && <Todo studio={studio} />}
 {page === 'stock' && <Stock studio={studio} />}
+{page === 'accounting' && <Accounting studio={studio} />}
 </div>
 </div>
 );
@@ -119,6 +124,7 @@ const [selectedTier, setSelectedTier] = useState(studio.tier || 'pro');
 const [redirecting, setRedirecting] = useState(false);
 const [error, setError] = useState('');
 const [confirming, setConfirming] = useState(checkoutStatus === 'success');
+const [showAgree, setShowAgree] = useState(false);
 
 useEffect(() => {
 if (checkoutStatus !== 'success') return;
@@ -190,18 +196,23 @@ borderRadius:6, padding:16, cursor:'pointer', background: selectedTier === p.key
 ))}
 </div>
 {error && <div className="error-msg">{error}</div>}
-<button className="btn btn-solid" style={{width:'100%', justifyContent:'center'}} onClick={goToCheckout} disabled={redirecting}>
+<button className="btn btn-solid" style={{width:'100%', justifyContent:'center'}} onClick={() => setShowAgree(true)} disabled={redirecting}>
 {redirecting ? 'Redirecting to payment…' : `Continue to payment — ${PLANS.find(p => p.key === selectedTier)?.price}`}
 </button>
 <div style={{textAlign:'center', marginTop:16}}>
 <span className="nav-item logout-item" style={{display:'inline', cursor:'pointer'}} onClick={() => supabase.auth.signOut()}>Sign out</span>
 </div>
 </div>
+{showAgree && (
+<AgreeModal studio={studio} title="Before you pay" confirmLabel="I agree and continue to payment"
+onCancel={() => setShowAgree(false)}
+onConfirm={() => { setShowAgree(false); goToCheckout(); }} />
+)}
 </div>
 );
 }
 
-function Overview({ studio }) {
+function Overview({ studio, onOpen }) {
 const [stats, setStats] = useState({ todayBookings: 0, monthNet: 0, lowStock: 0, openTodos: 0 });
 const [recent, setRecent] = useState([]);
 useEffect(() => {
@@ -240,6 +251,7 @@ return (
 <div className="stat"><div className="num">{stats.lowStock}</div><div className="lbl">Low stock items</div></div>
 <div className="stat"><div className="num">{stats.openTodos}</div><div className="lbl">Open to-dos</div></div>
 </div>
+<AccountingBox studio={studio} onOpen={() => onOpen('accounting')} />
 <div className="activity">
 {recent.map((a, i) => (
 <div className="row" key={i}><span>{a.service_name} — {a.appointment_date} {a.appointment_time}</span><span>booked</span></div>

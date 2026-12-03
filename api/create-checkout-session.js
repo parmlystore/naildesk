@@ -9,8 +9,8 @@ import Stripe from 'stripe';
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
 
 const TIER_PRICES = {
-basic: { amount: 39900, label: 'Basic' },
-pro: { amount: 79900, label: 'Pro' },
+basic: { amount: 9900, label: 'Basic' },
+pro: { amount: 39900, label: 'Pro' },
 };
 
 export default async function handler(req, res) {
