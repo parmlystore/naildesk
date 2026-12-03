@@ -44,7 +44,10 @@ return (
 <div className="login-brand">NailDesk<span style={{color:'var(--pink-dark)'}}>.</span></div>
 <div className="login-sub">Reset your password</div>
 {resetSent ? (
-<p className="sub center" style={{margin:'16px 0 0'}}>Check your email for a link to reset your password.</p>
+<div className="sub center" style={{margin:'16px 0 0'}}>
+<p style={{margin:'0 0 10px'}}>If <strong>{email}</strong> has an account, a reset link is on its way. Check your spam folder too.</p>
+<p style={{margin:0}}>No email after a few minutes? You may not have an account yet. <a href="#" onClick={e => { e.preventDefault(); setMode('signup'); setError(''); setResetSent(false); }} style={{color:'var(--pink-dark)', textDecoration:'underline'}}>Create an account</a></p>
+</div>
 ) : (
 <form onSubmit={handleReset}>
 <div className="field">
