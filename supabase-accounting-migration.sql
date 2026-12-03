@@ -1,24 +1,24 @@
--- ═══════════════════════════════════════════════════════════════
--- NAILDESK — ACCOUNTING ADD-ON MIGRATION
--- Run in Supabase SQL Editor → New Query → Run (once).
+-- ===============================================================
+-- NAILDESK - ACCOUNTING ADD-ON MIGRATION
+-- Run in Supabase SQL Editor > New Query > Run (once).
 -- Needs: the base schema (naildesk-supabase-schema.sql) already applied.
--- IMPORTANT: in Supabase → Authentication → Providers → Email, keep
+-- IMPORTANT: in Supabase > Authentication > Providers > Email, keep
 -- "Confirm email" ON. The admin console trusts the confirmed login email.
--- ═══════════════════════════════════════════════════════════════
+-- ===============================================================
 
--- ── 1. studios: add-on flag, payment date, discount end ──────────
+-- -- 1. studios: add-on flag, payment date, discount end ----------
 ALTER TABLE studios
   ADD COLUMN IF NOT EXISTS accounting_addon         BOOLEAN DEFAULT FALSE,
   ADD COLUMN IF NOT EXISTS paid_at                  TIMESTAMPTZ,
   ADD COLUMN IF NOT EXISTS accounting_discount_ends DATE;
 
--- ── 2. Admin check (Leona's login email) ─────────────────────────
+-- -- 2. Admin check (Leona's login email) -------------------------
 CREATE OR REPLACE FUNCTION is_parmly_admin()
 RETURNS BOOLEAN AS $$
   SELECT COALESCE(auth.jwt() ->> 'email', '') = 'account@ollieconsult.com';
 $$ LANGUAGE SQL STABLE SECURITY DEFINER;
 
--- ── 3. Consent records (terms + marketing). Insert-only. ─────────
+-- -- 3. Consent records (terms + marketing). Insert-only. ---------
 CREATE TABLE IF NOT EXISTS consents (
   id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   studio_id   UUID REFERENCES studios(id) ON DELETE CASCADE,
@@ -29,7 +29,7 @@ CREATE TABLE IF NOT EXISTS consents (
   created_at  TIMESTAMPTZ DEFAULT NOW()
 );
 
--- ── 4. Monthly accounting periods ────────────────────────────────
+-- -- 4. Monthly accounting periods --------------------------------
 CREATE TABLE IF NOT EXISTS accounting_periods (
   id             UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   studio_id      UUID REFERENCES studios(id) ON DELETE CASCADE,
@@ -79,7 +79,7 @@ CREATE INDEX IF NOT EXISTS idx_acc_periods_studio ON accounting_periods(studio_i
 CREATE INDEX IF NOT EXISTS idx_acc_files_period ON accounting_files(period_id);
 CREATE INDEX IF NOT EXISTS idx_acc_msgs_studio ON accounting_messages(studio_id, created_at);
 
--- ── 5. Row level security ────────────────────────────────────────
+-- -- 5. Row level security ----------------------------------------
 ALTER TABLE consents             ENABLE ROW LEVEL SECURITY;
 ALTER TABLE accounting_periods   ENABLE ROW LEVEL SECURITY;
 ALTER TABLE accounting_files     ENABLE ROW LEVEL SECURITY;
@@ -131,7 +131,7 @@ RETURNS VOID AS $$
    WHERE studio_id = get_my_studio_id() AND sender <> 'client';
 $$ LANGUAGE SQL SECURITY DEFINER;
 
--- ── 6. Private storage bucket for statements and results ─────────
+-- -- 6. Private storage bucket for statements and results ---------
 INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 VALUES (
   'accounting', 'accounting', FALSE, 10485760,
@@ -151,16 +151,17 @@ CREATE POLICY acc_storage_admin_all ON storage.objects FOR ALL
   USING (bucket_id = 'accounting' AND is_parmly_admin())
   WITH CHECK (bucket_id = 'accounting' AND is_parmly_admin());
 
--- ── 7. Admin can see and edit all studios (for the console) ──────
+-- -- 7. Admin can see and edit all studios (for the console) ------
 CREATE POLICY studios_admin_select ON studios FOR SELECT USING (is_parmly_admin());
 CREATE POLICY studios_admin_update ON studios FOR UPDATE
   USING (is_parmly_admin()) WITH CHECK (is_parmly_admin());
 
--- ── 8. Marketing list: unsubscribe + who consented ───────────────
+-- -- 8. Marketing list: unsubscribe + who consented ---------------
 ALTER TABLE studios ADD COLUMN IF NOT EXISTS marketing_unsubscribed BOOLEAN DEFAULT FALSE;
 -- Latest marketing answer per studio (view for the mailing list)
-CREATE OR REPLACE VIEW marketing_list AS
+CREATE OR REPLACE VIEW marketing_list WITH (security_invoker = true) AS
 SELECT DISTINCT ON (c.studio_id) c.studio_id, s.owner_email, s.name, c.granted, c.created_at
 FROM consents c JOIN studios s ON s.id = c.studio_id
 WHERE c.kind = 'marketing'
 ORDER BY c.studio_id, c.created_at DESC;
+REVOKE ALL ON marketing_list FROM anon, authenticated;
