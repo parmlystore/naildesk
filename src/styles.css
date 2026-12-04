@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap");
 
 :root {
 --bg: #FFFFFF;
@@ -17,8 +17,8 @@
 --red-light: #FDECEA;
 --amber: #9A5B0B;
 --amber-light: #FBF1DD;
---fd: 'Inter', system-ui, sans-serif;
---fb: 'Inter', system-ui, sans-serif;
+--fd: 'Outfit', system-ui, sans-serif;
+--fb: 'Outfit', system-ui, sans-serif;
 }
 
 * { box-sizing: border-box; }
