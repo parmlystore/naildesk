@@ -3,7 +3,7 @@
 // and Tax Disclaimer (Draft)" document. Change TERMS_VERSION whenever the
 // wording changes, so each customer's saved acceptance shows which text they saw.
 
-export const TERMS_VERSION = '2026-12-04-draft';
+export const TERMS_VERSION = '2026-12-05-draft';
 
 export const AGREE_LABEL =
   'I have read and agree to the Terms of Service and Privacy Policy. I understand this is a bookkeeping service only and does not include tax, GST or BAS advice.';
@@ -17,12 +17,16 @@ export const LEGAL_SECTIONS = [
     items: [
       ['Who we are.', 'These terms apply to products and services sold by Parmly Store and Ollie Consult ("we", "us"), including NailDesk, StudioDesk and related add-ons. Contact: account@ollieconsult.com.'],
       ['Acceptance.', 'You must tick the box to accept these terms and the Privacy Policy before you pay or upload any statements. We record the date and time of your acceptance.'],
-      ['What you get.', 'Basic (A$99, one-time): the management app, with manual calendar entry. Pro (A$399, one-time): everything in Basic plus the online booking link, email confirmations and reminders, double-booking protection and deposit instructions. Prices are in Australian dollars. "One-time" means you pay once for the product. It does not mean we must run the service forever (see Service continuity below).'],
+      ['What you get.', 'Basic (A$99, one-time): the management app, with manual calendar entry. Pro (A$399, one-time): everything in Basic plus the online booking link, email confirmations and reminders, double-booking protection and deposit instructions. Prices are in Australian dollars. "One-time" means you pay once for the product, with no monthly fee.'],
+      ['Access period.', 'Your purchase includes 5 years of access, updates and email support, counted from the purchase date.'],
+      ['After the access period.', 'We will email you 90 days before it ends. You can renew for A$[__] a year, or export your data and stop. If you do neither, your account becomes read-only for 90 days and then closes.'],
       ['Upgrades.', 'You can upgrade from Basic to Pro by paying the price difference (A$300).'],
       ['Fair use.', 'Email sending, storage and bookings are subject to reasonable limits so the service stays stable for everyone. We will contact you before restricting an account.'],
       ['Service continuity.', "We intend to keep the service running. If we ever close a product, we will give at least 12 months' written notice and let you export your data."],
       ['Refunds.', 'You can request a refund within 14 days of purchase, provided you have not materially used the product. Nothing in these terms limits your rights under the Australian Consumer Law.'],
-      ['Your responsibilities.', 'You are responsible for the accuracy of the information you enter, for keeping your login secure, and for your own tax, legal and licensing obligations.'],
+      ['Your responsibilities.', 'You are responsible for the accuracy of the information you enter and for your own tax, legal and licensing obligations.'],
+      ['Login security.', 'Keep your password private. Tell us as soon as you think someone else may have used your account.'],
+      ['Acceptable use.', 'Do not use the service for anything unlawful, and do not upload data you have no right to share.'],
       ['Liability.', 'To the extent the law allows, our liability is limited to the amount you paid us for the product or service in the previous 12 months. This does not exclude any guarantee or right that cannot be excluded under the Australian Consumer Law.'],
       ['Changes.', 'We may update these terms. We will notify you of material changes by email.'],
       ['Governing law.', 'The laws of New South Wales, Australia.'],
@@ -35,6 +39,9 @@ export const LEGAL_SECTIONS = [
       ['Price and scope.', 'Standard price: A$150 per month, for 1 to 2 statements, up to 300 transactions in total. NailDesk customers: A$110 per month for 12 months from the date of their NailDesk purchase, then the standard price applies. We will email you one month before the discount ends. Extra transactions: A$0.50 per transaction above the limit. Delivery: within 5 business days of receiving complete statements after month end.'],
       ['What you must provide.', 'Complete, readable statements and any records needed to identify transactions. If statements are incomplete or very disorganised, we may charge extra after telling you first.'],
       ['Payment.', 'Billed monthly in advance. Work already started is not refundable.'],
+      ['How we prepare it.', 'We use an automated bookkeeping tool to prepare the reconciliation, and a person reviews it before we send it to you. Tools can make mistakes. If you tell us about an error within [30] days of delivery, we will correct it free of charge.'],
+      ['Cancelling.', 'You can cancel the add-on at any time before your next billing date.'],
+      ['Price changes.', 'We will give you at least 30 days\' written notice before any change to the add-on price.'],
       ['Bookkeeping only.', 'This service does not include tax, GST or BAS advice (see section 4).'],
     ],
   },
@@ -44,10 +51,12 @@ export const LEGAL_SECTIONS = [
       ['What we collect.', 'Your name, email, phone, business name and the business data you enter (clients, bookings, income and expenses). For the reconciliation add-on, we also receive your bank and card statements.'],
       ['Why we collect it.', 'To provide and support the products, process payments, send confirmations and reminders, and deliver the reconciliation service. We will also email you about your plan, price changes and the end of any discount. If you tick the optional box, we will send you news and offers, and you can unsubscribe at any time.'],
       ['Where it is stored.', 'Your data is stored in a managed database hosted in Sydney, Australia. The app is delivered through a global network for speed. Payments are processed by Stripe. Emails are sent through Resend. These providers may process data in other countries.'],
-      ['Security.', "Data is encrypted in transit and at rest. Each business's data is separated from other businesses. Statements you upload are used only for your reconciliation, are accessible only to authorised staff, and are not shared with anyone else."],
+      ['Security.', "Data is encrypted in transit and at rest. Each business's data is separated from other businesses. Statements you upload are used only to prepare your reconciliation. Only authorised staff and the providers listed in this policy can access them. We never sell them or share them for any other purpose."],
+      ['BookWell.', 'We use BookWell, a bookkeeping tool operated by Finnovation Pty Ltd, to help prepare reconciliations. [Disclosure of Leona\'s connection to BookWell to be added: e.g. owner, director or shareholder.] BookWell stores data in Sydney and uses Google Gemini. Your data is kept separate from other customers and is not used to train public AI models. BookWell may use de-identified, aggregated data to improve its service.'],
+      ['Before you upload.', 'Please black out tax file numbers, passwords and full card numbers on any statement before you upload it.'],
       ['We do not sell your data.', 'We do not sell or rent your information, and we do not share it except with the providers above or where the law requires.'],
-      ['Retention and deletion.', 'App data is kept while your account is active. If you close your account, we hold it for a short period so you can export it, then delete it permanently. Uploaded bank statements and reconciliation files are deleted 90 days after delivery unless you ask us to delete them sooner or to keep them longer.'],
-      ['Your rights.', 'You can ask to access, correct or delete your personal information by emailing account@ollieconsult.com. If you are unhappy with how we handle a request, you can complain to the Office of the Australian Information Commissioner.'],
+      ['Retention and deletion.', 'App data is kept while your account is active. If you close your account, we keep your app data for [30] days so you can export it, then delete it permanently. Uploaded bank statements and reconciliation files are deleted 90 days after delivery unless you ask us to delete them sooner or to keep them longer.'],
+      ['Your rights.', 'You can ask to access, correct or delete your personal information by emailing account@ollieconsult.com. If you are unhappy with how we handle a request, we will answer complaints within 30 days. You can also complain to the Office of the Australian Information Commissioner.'],
       ["Your clients' data.", 'If you enter your own clients\' details into the app, you are responsible for having their permission to do so and for telling them how you use their information.'],
       ['Breaches.', 'If a data breach is likely to cause you serious harm, we will notify you and the relevant authority as required by law.'],
     ],
