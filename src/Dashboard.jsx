@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from './supabaseClient.js';
+import { Reminders } from './Reminders.jsx';
 import { Accounting, AccountingBox, AdminConsole, AgreeModal, ADMIN_EMAIL } from './Accounting.jsx';
 
 const NAV = [
@@ -7,6 +8,7 @@ const NAV = [
 { key: 'bookings', label: 'Bookings' },
 { key: 'bookingsettings', label: 'Booking Settings' },
 { key: 'clients', label: 'Clients' },
+{ key: 'reminders', label: 'Reminders' },
 { key: 'finance', label: 'Income & Expenses' },
 { key: 'pricelist', label: 'Price list' },
 { key: 'todo', label: 'To-do' },
@@ -69,6 +71,7 @@ return (
 {page === 'bookings' && <Bookings studio={studio} />}
 {page === 'bookingsettings' && <BookingSettings studio={studio} />}
 {page === 'clients' && <Clients studio={studio} />}
+{page === 'reminders' && <Reminders studio={studio} />}
 {page === 'finance' && <Finance studio={studio} />}
 {page === 'pricelist' && <PriceList studio={studio} />}
 {page === 'todo' && <Todo studio={studio} />}
