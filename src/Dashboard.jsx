@@ -12,6 +12,7 @@ const NAV = [
 { key: 'todo', label: 'To-do' },
 { key: 'stock', label: 'Stock' },
 { key: 'accounting', label: 'Accounting' },
+{ key: 'support', label: 'Support' },
 ];
 
 const PLANS = [
@@ -73,6 +74,7 @@ return (
 {page === 'todo' && <Todo studio={studio} />}
 {page === 'stock' && <Stock studio={studio} />}
 {page === 'accounting' && <Accounting studio={studio} />}
+{page === 'support' && <Support studio={studio} session={session} />}
 </div>
 </div>
 );
@@ -752,6 +754,91 @@ return (
 {rows.length === 0 && <tr><td colSpan={4}>No stock items yet.</td></tr>}
 </tbody>
 </table>
+</>
+);
+}
+
+function Support({ studio, session }) {
+const CPA_TOPICS = ['Bookkeeping', 'Payroll', 'Tax return', 'Business advice'];
+const [tab, setTab] = useState('cpa');
+const [name, setName] = useState('');
+const [email, setEmail] = useState((session && session.user && session.user.email) || '');
+const [phone, setPhone] = useState('');
+const [topics, setTopics] = useState([]);
+const [message, setMessage] = useState('');
+const [urgent, setUrgent] = useState(false);
+const [sent, setSent] = useState(false);
+const [sending, setSending] = useState(false);
+
+function toggleTopic(t) {
+setTopics(topics.includes(t) ? topics.filter(x => x !== t) : [...topics, t]);
+}
+
+async function send() {
+setSending(true);
+const payload = tab === 'cpa'
+? { type: 'cpa', topics, message, studioName: studio.name, clientName: name, clientEmail: email, clientPhone: phone }
+: { type: 'it', message, urgent, studioName: studio.name, clientName: name, clientEmail: email, clientPhone: phone };
+try {
+await fetch('/api/send-support', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+} catch (e) {}
+setSending(false);
+setSent(true);
+}
+
+if (sent) {
+return (
+<>
+<div className="page-head"><span className="eyebrow">Support</span><h1>Get help</h1></div>
+<div className="settings-card">
+<div className="settings-card-head">Request sent!</div>
+<p className="sub">We'll get back to you within 1–2 business days.</p>
+<button className="btn btn-outline" onClick={() => { setSent(false); setMessage(''); setTopics([]); setUrgent(false); }}>Send another request</button>
+</div>
+</>
+);
+}
+
+return (
+<>
+<div className="page-head"><span className="eyebrow">Support</span><h1>Get help</h1></div>
+
+<div style={{display:'flex', gap:10, marginBottom:16}}>
+<button className={'btn ' + (tab === 'cpa' ? 'btn-solid' : 'btn-outline')} onClick={() => setTab('cpa')}>📊 Business Support</button>
+<button className={'btn ' + (tab === 'it' ? 'btn-solid' : 'btn-outline')} onClick={() => setTab('it')}>🛠 IT Support</button>
+</div>
+
+{tab === 'cpa' && (
+<div className="settings-card">
+<p className="sub" style={{marginTop:0}}>We can refer you to a registered professional for bookkeeping, payroll, or tax support. Select what you need below.</p>
+<div style={{display:'flex', flexWrap:'wrap', gap:10, margin:'12px 0'}}>
+{CPA_TOPICS.map(t => (
+<label key={t} style={{display:'flex', alignItems:'center', gap:6, fontSize:'0.85rem'}}>
+<input type="checkbox" checked={topics.includes(t)} onChange={() => toggleTopic(t)} />{t}
+</label>
+))}
+</div>
+<div className="field"><label>Your name</label><input value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Sarah Chen" /></div>
+<div className="field"><label>Your email</label><input type="email" value={email} onChange={e => setEmail(e.target.value)} /></div>
+<div className="field"><label>Your phone</label><input type="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="0412 345 678" /></div>
+<div className="field"><label>Details (optional)</label><textarea rows="3" value={message} onChange={e => setMessage(e.target.value)} /></div>
+<button className="btn btn-solid" style={{opacity: topics.length ? 1 : 0.4}} disabled={!topics.length || sending} onClick={send}>{sending ? 'Sending…' : 'Send Request'}</button>
+</div>
+)}
+
+{tab === 'it' && (
+<div className="settings-card">
+<p className="sub" style={{marginTop:0}}>Having trouble with the app? Tell us what's going on and we'll help you sort it out.</p>
+<div className="field"><label>Your name</label><input value={name} onChange={e => setName(e.target.value)} /></div>
+<div className="field"><label>Your email</label><input type="email" value={email} onChange={e => setEmail(e.target.value)} /></div>
+<div className="field"><label>Your phone</label><input type="tel" value={phone} onChange={e => setPhone(e.target.value)} /></div>
+<div className="field"><label>What's wrong?</label><textarea rows="4" value={message} onChange={e => setMessage(e.target.value)} /></div>
+<label style={{display:'flex', alignItems:'center', gap:6, fontSize:'0.85rem', marginBottom:14}}>
+<input type="checkbox" checked={urgent} onChange={e => setUrgent(e.target.checked)} />This is urgent — my studio's operations are affected
+</label>
+<button className="btn btn-solid" style={{opacity: message ? 1 : 0.4}} disabled={!message || sending} onClick={send}>{sending ? 'Sending…' : 'Send to IT Support →'}</button>
+</div>
+)}
 </>
 );
 }
