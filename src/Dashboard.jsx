@@ -264,23 +264,81 @@ return (
 
 function Bookings({ studio }) {
 const [rows, setRows] = useState([]);
+const [services, setServices] = useState([]);
 const [linkCopied, setLinkCopied] = useState(false);
-useEffect(() => {
-(async () => {
-const { data } = await supabase.from('appointments').select('*').eq('studio_id', studio.id).order('appointment_date', { ascending: false }).order('appointment_time');
-setRows(data || []);
-})();
-}, [studio]);
+const [showAddAppt, setShowAddAppt] = useState(false);
+const [newApptDate, setNewApptDate] = useState(() => new Date().toISOString().slice(0,10));
+const [newApptTime, setNewApptTime] = useState('09:00');
+const [newApptServiceId, setNewApptServiceId] = useState('');
+const [newApptClientName, setNewApptClientName] = useState('');
+const [newApptClientPhone, setNewApptClientPhone] = useState('');
+const [addApptError, setAddApptError] = useState('');
+
+async function load() {
+const [{ data: appts }, { data: svc }] = await Promise.all([
+supabase.from('appointments').select('*').eq('studio_id', studio.id).order('appointment_date', { ascending: false }).order('appointment_time'),
+supabase.from('services').select('*').eq('studio_id', studio.id).order('created_at'),
+]);
+setRows(appts || []);
+setServices(svc || []);
+if (!newApptServiceId && svc && svc.length) setNewApptServiceId(svc[0].id);
+}
+useEffect(() => { load(); }, [studio]);
+
+async function addManualAppt() {
+if (!newApptClientName || !newApptDate || !newApptTime) return;
+const svc = services.find(s => s.id === newApptServiceId);
+if (!svc) { setAddApptError('Add a service to your price list first.'); return; }
+setAddApptError('');
+const reference = 'ND-' + Math.random().toString(36).slice(2, 8).toUpperCase();
+const { error } = await supabase.from('appointments').insert({
+studio_id: studio.id,
+reference,
+appointment_date: newApptDate,
+appointment_time: newApptTime,
+duration_mins: svc.duration_mins || 60,
+price: svc.price,
+service_name: svc.name,
+client_name: newApptClientName,
+client_phone: newApptClientPhone || null,
+source: 'manual',
+});
+if (error) { setAddApptError(error.message.includes('unique') ? 'That time slot is already booked.' : error.message); return; }
+setNewApptClientName(''); setNewApptClientPhone(''); setNewApptTime('09:00'); setShowAddAppt(false);
+load();
+}
+
 return (
 <>
 <div className="page-head" style={{display:'flex', justifyContent:'space-between', alignItems:'flex-start'}}>
 <div><span className="eyebrow">Bookings</span><h1>Upcoming &amp; past appointments</h1></div>
+<div style={{display:'flex', gap:10}}>
+<button className="btn btn-outline" onClick={() => setShowAddAppt(true)}>+ Manual</button>
 {studio.tier === 'basic' ? (
 <span className="sub" style={{fontSize:'0.8rem'}}>Online booking is a Pro feature — upgrade to get your booking link.</span>
 ) : (
 <button className="btn btn-outline" onClick={() => { navigator.clipboard.writeText(`https://app.naildesk.shop/book/${studio.booking_slug}`); setLinkCopied(true); setTimeout(() => setLinkCopied(false), 2000); }}>🔗 {linkCopied ? 'Copied!' : 'Booking Link'}</button>
 )}
 </div>
+</div>
+{showAddAppt && (
+<div className="manual-form">
+<div className="two-col">
+<div className="field"><label>Date</label><input type="date" value={newApptDate} onChange={e => setNewApptDate(e.target.value)} /></div>
+<div className="field"><label>Time</label><input type="time" value={newApptTime} onChange={e => setNewApptTime(e.target.value)} /></div>
+</div>
+<div className="two-col">
+<div className="field"><label>Client name</label><input value={newApptClientName} onChange={e => setNewApptClientName(e.target.value)} /></div>
+<div className="field"><label>Phone</label><input value={newApptClientPhone} onChange={e => setNewApptClientPhone(e.target.value)} /></div>
+</div>
+<div className="field"><label>Service</label><select value={newApptServiceId} onChange={e => setNewApptServiceId(e.target.value)}>{services.map(s => <option key={s.id} value={s.id}>{s.name} (${Number(s.price).toFixed(0)})</option>)}{services.length === 0 && <option value="">Add a service first</option>}</select></div>
+{addApptError && <div className="error-msg">{addApptError}</div>}
+<div style={{display:'flex', gap:10, justifyContent:'flex-end'}}>
+<button className="btn btn-outline" onClick={() => { setShowAddAppt(false); setAddApptError(''); }}>Cancel</button>
+<button className="btn btn-solid" disabled={!newApptClientName || !services.length} onClick={addManualAppt}>Add appointment</button>
+</div>
+</div>
+)}
 <table>
 <thead><tr><th>Date</th><th>Time</th><th>Service</th><th>Client</th><th>Price</th><th>Status</th></tr></thead>
 <tbody>
