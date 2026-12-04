@@ -53,7 +53,7 @@ return (
 <div className="app">
 <nav className="sidebar">
 <div className="brand">{studio.name}<span style={{color:'var(--pink-dark)'}}>.</span></div>
-<span className="brand-sub">Powered by NailDesk</span>
+<span className="brand-sub">{(NAV.find(n => n.key === page) || {}).label?.toUpperCase()}</span>
 {NAV.filter(item => studio.tier !== 'basic' || item.key !== 'bookingsettings').map(item => (
 <div key={item.key} className={'nav-item' + (page === item.key ? ' active' : '')} onClick={() => setPage(item.key)}>
 <span className="nav-dot"></span>{item.label}
@@ -531,14 +531,13 @@ load();
 
 return (
 <>
-<div className="page-head"><span className="eyebrow">Price list</span><h1>Your services &amp; packages</h1><p className="sub">This is exactly what shows on your public booking page.</p></div>
+<div className="page-head"><span className="eyebrow">Price list</span><h1>Your services &amp; packages</h1></div>
 <div className="inline-form">
 <input type="text" placeholder="Service name" value={name} onChange={e => setName(e.target.value)} />
 <input type="number" placeholder="Duration (mins)" value={duration} onChange={e => setDuration(e.target.value)} style={{maxWidth:160}} />
 <input type="number" placeholder="Price" value={price} onChange={e => setPrice(e.target.value)} style={{maxWidth:120}} />
 <button className="btn btn-solid" onClick={addService}>Add</button>
 </div>
-<div className="toolbar"><button className="btn btn-outline" onClick={() => window.print()}>Print price list</button></div>
 <div className="price-sheet">
 <h2 style={{fontFamily:'var(--fd)', fontStyle:'italic', marginBottom:20}}>{studio.name}</h2>
 {rows.map(r => (
