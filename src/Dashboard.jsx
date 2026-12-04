@@ -52,7 +52,7 @@ return <Locked studio={studio} onUpdate={setStudio} checkoutStatus={checkoutStat
 return (
 <div className="app">
 <nav className="sidebar">
-<div className="brand">{studio.name}<span style={{color:'var(--pink-dark)'}}>.</span></div>
+<div className="brand">{studio.name}</div>
 <span className="brand-sub">Powered by NailDesk</span>
 {NAV.filter(item => studio.tier !== 'basic' || item.key !== 'bookingsettings').map(item => (
 <div key={item.key} className={'nav-item' + (page === item.key ? ' active' : '')} onClick={() => setPage(item.key)}>
@@ -94,7 +94,7 @@ owner_email: session.user.email,
 booking_slug: slug.toLowerCase().replace(/[^a-z0-9-]/g, '-'),
 }).select().single();
 if (error) {
-setError(error.message.includes('duplicate') ? 'That booking link is already taken — try another.' : error.message);
+setError(error.message.includes('duplicate') ? 'That booking link is already taken. Try another.' : error.message);
 setSaving(false);
 return;
 }
@@ -107,7 +107,7 @@ return (
 <div className="login-shell">
 <div className="login-card">
 <div className="login-brand">Set up your studio</div>
-<p className="sub center" style={{margin:'0 0 24px'}}>Just the basics — you can change everything later.</p>
+<p className="sub center" style={{margin:'0 0 24px'}}>You can change these later.</p>
 <form onSubmit={create}>
 <div className="field"><label>Studio name</label><input value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Bloom Nails" required /></div>
 <div className="field"><label>Booking link</label><input value={slug} onChange={e => setSlug(e.target.value)} placeholder="e.g. bloom-nails" required /></div>
@@ -154,13 +154,13 @@ body: JSON.stringify({ studioId: studio.id, tier: selectedTier, ownerEmail: stud
 });
 const data = await res.json();
 if (!res.ok || !data.url) {
-setError('Something went wrong starting checkout — please try again.');
+setError('Checkout did not start. Please try again.');
 setRedirecting(false);
 return;
 }
 window.location.href = data.url;
 } catch (e) {
-setError('Something went wrong starting checkout — please try again.');
+setError('Checkout did not start. Please try again.');
 setRedirecting(false);
 }
 }
@@ -169,7 +169,7 @@ if (confirming) {
 return (
 <div className="login-shell">
 <div className="login-card center">
-<div className="login-brand">NailDesk<span style={{color:'var(--pink-dark)'}}>.</span></div>
+<div className="login-brand">NailDesk</div>
 <p className="sub" style={{margin:'16px 0 0'}}>Confirming your payment…</p>
 </div>
 </div>
@@ -179,9 +179,9 @@ return (
 return (
 <div className="login-shell">
 <div className="login-card" style={{maxWidth:600}}>
-<div className="login-brand">{studio.name}<span style={{color:'var(--pink-dark)'}}>.</span></div>
+<div className="login-brand">{studio.name}</div>
 <p className="sub center" style={{margin:'8px 0 28px'}}>Pick a plan to unlock your dashboard.</p>
-{checkoutStatus === 'cancelled' && <div className="error-msg" style={{marginBottom:16}}>Payment was cancelled — pick a plan below to try again.</div>}
+{checkoutStatus === 'cancelled' && <div className="error-msg" style={{marginBottom:16}}>Payment was cancelled. Pick a plan to try again.</div>}
 <div style={{display:'grid', gridTemplateColumns:'repeat(2, 1fr)', gap:12, marginBottom:24}}>
 {PLANS.map(p => (
 <div key={p.key} onClick={() => setSelectedTier(p.key)}
@@ -197,7 +197,7 @@ borderRadius:6, padding:16, cursor:'pointer', background: selectedTier === p.key
 </div>
 {error && <div className="error-msg">{error}</div>}
 <button className="btn btn-solid" style={{width:'100%', justifyContent:'center'}} onClick={() => setShowAgree(true)} disabled={redirecting}>
-{redirecting ? 'Redirecting to payment…' : `Continue to payment — ${PLANS.find(p => p.key === selectedTier)?.price}`}
+{redirecting ? 'Redirecting to payment…' : `Continue to payment: ${PLANS.find(p => p.key === selectedTier)?.price}`}
 </button>
 <div style={{textAlign:'center', marginTop:16}}>
 <span className="nav-item logout-item" style={{display:'inline', cursor:'pointer'}} onClick={() => supabase.auth.signOut()}>Sign out</span>
@@ -242,8 +242,7 @@ return (
 <>
 <div className="page-head">
 <span className="eyebrow">Overview</span>
-<h1>{greeting}, {studio.name}.</h1>
-<p className="sub">Everything about your studio in one place.</p>
+<h1>{greeting}, {studio.name}</h1>
 </div>
 <div className="stat-grid">
 <div className="stat"><div className="num">{stats.todayBookings}</div><div className="lbl">Bookings today</div></div>
@@ -254,7 +253,7 @@ return (
 <AccountingBox studio={studio} onOpen={() => onOpen('accounting')} />
 <div className="activity">
 {recent.map((a, i) => (
-<div className="row" key={i}><span>{a.service_name} — {a.appointment_date} {a.appointment_time}</span><span>booked</span></div>
+<div className="row" key={i}><span>{a.service_name}, {a.appointment_date} {a.appointment_time}</span><span>booked</span></div>
 ))}
 {recent.length === 0 && <div className="row"><span>No bookings yet</span><span></span></div>}
 </div>
@@ -274,11 +273,11 @@ setRows(data || []);
 return (
 <>
 <div className="page-head" style={{display:'flex', justifyContent:'space-between', alignItems:'flex-start'}}>
-<div><span className="eyebrow">Bookings</span><h1>Upcoming &amp; past appointments</h1></div>
+<div><span className="eyebrow">Bookings</span><h1>Appointments</h1></div>
 {studio.tier === 'basic' ? (
-<span className="sub" style={{fontSize:'0.8rem'}}>Online booking is a Pro feature — upgrade to get your booking link.</span>
+<span className="sub" style={{fontSize:'0.8rem'}}>Online booking is on the Pro plan.</span>
 ) : (
-<button className="btn btn-outline" onClick={() => { navigator.clipboard.writeText(`https://app.naildesk.shop/book/${studio.booking_slug}`); setLinkCopied(true); setTimeout(() => setLinkCopied(false), 2000); }}>🔗 {linkCopied ? 'Copied!' : 'Booking Link'}</button>
+<button className="btn btn-outline" onClick={() => { navigator.clipboard.writeText(`https://app.naildesk.shop/book/${studio.booking_slug}`); setLinkCopied(true); setTimeout(() => setLinkCopied(false), 2000); }}>{linkCopied ? 'Copied' : 'Copy booking link'}</button>
 )}
 </div>
 <table>
@@ -361,10 +360,10 @@ const currentSlot = settings.slot_length_mins || 30;
 
 return (
 <>
-<div className="page-head"><span className="eyebrow">Booking Settings</span><h1>Configure how clients book</h1></div>
+<div className="page-head"><span className="eyebrow">Booking Settings</span><h1>Booking settings</h1></div>
 
 <div className="settings-card">
-<div className="settings-card-head">⏱ Time slot length</div>
+<div className="settings-card-head">Time slot length</div>
 <div className="slot-options">
 {slotOptions.map(opt => (
 <button key={opt} className={'slot-pill' + (currentSlot === opt ? ' selected' : '')} onClick={() => save({ slot_length_mins: opt })}>{slotLabels[opt]}</button>
@@ -374,7 +373,7 @@ return (
 
 <div className="settings-card">
 <div className="settings-card-head-row">
-<span className="settings-card-head" style={{marginBottom:0}}>🚫 Blocked dates</span>
+<span className="settings-card-head" style={{marginBottom:0}}>Blocked dates</span>
 <button className="btn btn-solid btn-sm" onClick={() => setShowAddBlock(true)}>+ Block</button>
 </div>
 {showAddBlock && (
@@ -399,7 +398,7 @@ return (
 </div>
 
 <div className="settings-card">
-<div className="settings-card-head">💰 Deposit &amp; bank details</div>
+<div className="settings-card-head">Deposit and bank details</div>
 <label className="toggle-row">
 <span className={'toggle-switch' + (depositOn ? ' on' : '')} onClick={toggleDeposit}>
 <span className="toggle-knob"></span>
@@ -432,7 +431,7 @@ setRows(data || []);
 }, [studio]);
 return (
 <>
-<div className="page-head"><span className="eyebrow">Clients</span><h1>Every client, one record</h1></div>
+<div className="page-head"><span className="eyebrow">Clients</span><h1>Clients</h1></div>
 <table>
 <thead><tr><th>Name</th><th>Phone</th><th>Email</th><th>Notes</th></tr></thead>
 <tbody>
@@ -484,7 +483,7 @@ const total = income.reduce((s, r) => s + Number(r.amount), 0) - expenses.reduce
 
 return (
 <>
-<div className="page-head"><span className="eyebrow">Income &amp; Expenses</span><h1>See your real profit</h1></div>
+<div className="page-head"><span className="eyebrow">Income &amp; Expenses</span><h1>Income and expenses</h1></div>
 <div className="inline-form">
 <select value={type} onChange={e => setType(e.target.value)}>
 <option value="income">Income</option>
@@ -531,7 +530,7 @@ load();
 
 return (
 <>
-<div className="page-head"><span className="eyebrow">Price list</span><h1>Your services &amp; packages</h1><p className="sub">This is exactly what shows on your public booking page.</p></div>
+<div className="page-head"><span className="eyebrow">Price list</span><h1>Services and prices</h1><p className="sub">This is what shows on your booking page.</p></div>
 <div className="inline-form">
 <input type="text" placeholder="Service name" value={name} onChange={e => setName(e.target.value)} />
 <input type="number" placeholder="Duration (mins)" value={duration} onChange={e => setDuration(e.target.value)} style={{maxWidth:160}} />
@@ -540,14 +539,14 @@ return (
 </div>
 <div className="toolbar"><button className="btn btn-outline" onClick={() => window.print()}>Print price list</button></div>
 <div className="price-sheet">
-<h2 style={{fontFamily:'var(--fd)', fontStyle:'italic', marginBottom:20}}>{studio.name}</h2>
+<h2 style={{fontFamily:'var(--fd)', fontWeight:600, marginBottom:20}}>{studio.name}</h2>
 {rows.map(r => (
 <div className="price-row" key={r.id}>
 <div><div className="pname">{r.name}</div>{r.duration_mins && <span className="pmeta">{r.duration_mins} min</span>}</div>
 <div className="pval">${Number(r.price).toFixed(0)}</div>
 </div>
 ))}
-{rows.length === 0 && <p className="sub">No services yet — add one above.</p>}
+{rows.length === 0 && <p className="sub">No services yet. Add one above.</p>}
 </div>
 </>
 );
@@ -576,7 +575,7 @@ load();
 
 return (
 <>
-<div className="page-head"><span className="eyebrow">To-do</span><h1>The small stuff, tracked</h1></div>
+<div className="page-head"><span className="eyebrow">To-do</span><h1>To-do</h1></div>
 <div className="inline-form">
 <input type="text" placeholder="Add a task" value={text} onChange={e => setText(e.target.value)} />
 <button className="btn btn-solid" onClick={addTodo}>Add task</button>
@@ -615,7 +614,7 @@ load();
 
 return (
 <>
-<div className="page-head"><span className="eyebrow">Stock</span><h1>Know what's running low</h1></div>
+<div className="page-head"><span className="eyebrow">Stock</span><h1>Stock</h1></div>
 <div className="inline-form">
 <input type="text" placeholder="Item name" value={name} onChange={e => setName(e.target.value)} />
 <input type="number" placeholder="Qty on hand" value={qty} onChange={e => setQty(e.target.value)} style={{maxWidth:140}} />
