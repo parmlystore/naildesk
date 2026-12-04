@@ -482,22 +482,83 @@ Request a deposit
 
 function Clients({ studio }) {
 const [rows, setRows] = useState([]);
-useEffect(() => {
-(async () => {
+const [name, setName] = useState('');
+const [phone, setPhone] = useState('');
+const [email, setEmail] = useState('');
+const [notes, setNotes] = useState('');
+const [editingId, setEditingId] = useState(null);
+const [editName, setEditName] = useState('');
+const [editPhone, setEditPhone] = useState('');
+const [editEmail, setEditEmail] = useState('');
+const [editNotes, setEditNotes] = useState('');
+
+async function load() {
 const { data } = await supabase.from('clients').select('*').eq('studio_id', studio.id).order('created_at', { ascending: false });
 setRows(data || []);
-})();
-}, [studio]);
+}
+useEffect(() => { load(); }, [studio]);
+
+async function addClient() {
+if (!name) return;
+await supabase.from('clients').insert({ studio_id: studio.id, name, phone: phone || null, email: email || null, notes: notes || null });
+setName(''); setPhone(''); setEmail(''); setNotes('');
+load();
+}
+
+function startEdit(r) {
+setEditingId(r.id);
+setEditName(r.name || '');
+setEditPhone(r.phone || '');
+setEditEmail(r.email || '');
+setEditNotes(r.notes || '');
+}
+function cancelEdit() {
+setEditingId(null);
+}
+async function saveEdit(id) {
+await supabase.from('clients').update({ name: editName, phone: editPhone || null, email: editEmail || null, notes: editNotes || null }).eq('id', id);
+setEditingId(null);
+load();
+}
+async function removeClient(id) {
+await supabase.from('clients').delete().eq('id', id);
+load();
+}
+
 return (
 <>
 <div className="page-head"><span className="eyebrow">Clients</span><h1>Every client, one record</h1></div>
+<div className="inline-form">
+<input type="text" placeholder="Full name" value={name} onChange={e => setName(e.target.value)} />
+<input type="text" placeholder="Phone" value={phone} onChange={e => setPhone(e.target.value)} style={{maxWidth:160}} />
+<input type="email" placeholder="Email" value={email} onChange={e => setEmail(e.target.value)} style={{maxWidth:200}} />
+<input type="text" placeholder="Notes" value={notes} onChange={e => setNotes(e.target.value)} style={{maxWidth:200}} />
+<button className="btn btn-solid" disabled={!name} onClick={addClient}>Add</button>
+</div>
 <table>
-<thead><tr><th>Name</th><th>Phone</th><th>Email</th><th>Notes</th></tr></thead>
+<thead><tr><th>Name</th><th>Phone</th><th>Email</th><th>Notes</th><th></th></tr></thead>
 <tbody>
-{rows.map(r => (
-<tr key={r.id}><td>{r.name}</td><td>{r.phone}</td><td>{r.email}</td><td>{r.notes}</td></tr>
+{rows.map(r => editingId === r.id ? (
+<tr key={r.id}>
+<td><input value={editName} onChange={e => setEditName(e.target.value)} /></td>
+<td><input value={editPhone} onChange={e => setEditPhone(e.target.value)} /></td>
+<td><input value={editEmail} onChange={e => setEditEmail(e.target.value)} /></td>
+<td><input value={editNotes} onChange={e => setEditNotes(e.target.value)} /></td>
+<td style={{whiteSpace:'nowrap'}}>
+<button className="btn btn-solid btn-sm" onClick={() => saveEdit(r.id)}>Save</button>
+<button className="btn btn-outline btn-sm" style={{marginLeft:6}} onClick={cancelEdit}>Cancel</button>
+</td>
+</tr>
+) : (
+<tr key={r.id}>
+<td>{r.name}</td><td>{r.phone}</td><td>{r.email}</td><td>{r.notes}</td>
+<td style={{whiteSpace:'nowrap'}}>
+<button className="icon-btn" title="Edit" onClick={() => startEdit(r)}>✎</button>
+<button className="icon-btn" title="Delete" onClick={() => removeClient(r.id)}>×</button>
+</td>
+</tr>
 ))}
-{rows.length === 0 && <tr><td colSpan={4}>No clients yet.</td></tr>}
+{rows.length === 0 && <tr><td colSpan={5}>No clients yet.</td></tr>}
 </tbody>
 </table>
 </>
