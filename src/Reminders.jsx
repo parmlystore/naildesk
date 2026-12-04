@@ -10,6 +10,7 @@ export function Reminders({ studio }) {
   const [enabled, setEnabled] = useState(studio.rebook_enabled !== false);
   const [subject, setSubject] = useState(studio.rebook_subject || STD_SUBJECT);
   const [body, setBody] = useState(studio.rebook_body || STD_BODY);
+  const [days, setDays] = useState(studio.rebook_days || 30);
   const [saved, setSaved] = useState(false);
 
   async function save(patch) {
@@ -28,12 +29,16 @@ export function Reminders({ studio }) {
       <div className="settings-card">
         <div className="toggle-row" onClick={toggle}>
           <span className={'toggle-switch' + (enabled ? ' on' : '')}><span className="toggle-knob"></span></span>
-          <span>Email each new client about one month after you add them</span>
+          <span>Email online clients a reminder after their appointment</span>
         </div>
         <p style={{ color: 'var(--ink-soft)', fontSize: 13, margin: 0 }}>
-          Sent once per client, only if they have an email address. Every email has an unsubscribe link and replies come to you.
-          Only add clients who are happy to hear from you.
+          Sent automatically to clients who book through your booking link and tick the reminder box. Never sent to anyone who did not agree,
+          once per visit, and not if they have already booked again. Every email has an unsubscribe link and replies come to you.
         </p>
+        <div className="field" style={{ marginTop: 16, maxWidth: 260 }}><label>Send it after</label>
+          <select value={days} onChange={e => { const d = Number(e.target.value); setDays(d); save({ rebook_days: d }); }}>
+            {[14, 21, 30, 45, 60].map(d => <option key={d} value={d}>{d} days</option>)}
+          </select></div>
       </div>
 
       <div className="settings-card">

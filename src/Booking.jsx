@@ -47,6 +47,8 @@ const [email, setEmail] = useState('');
 const [submitting, setSubmitting] = useState(false);
 const [submitError, setSubmitError] = useState('');
 const [confirmed, setConfirmed] = useState(null);
+const [showConsent, setShowConsent] = useState(false);
+const [marketingOk, setMarketingOk] = useState(false);
 
 const blockedSet = new Set(blockedDates.filter(x => x.all_day !== false).map(x => x.date));
 const dates = nextDays(21).filter(d => !blockedSet.has(fmtDate(d))).slice(0, 7);
@@ -88,6 +90,7 @@ setSlot(null);
 }, [studio, dateIdx]);
 
 async function confirmBooking() {
+setShowConsent(false);
 setSubmitting(true);
 setSubmitError('');
 
@@ -105,6 +108,8 @@ client_name: name,
 client_phone: phone,
 client_email: email,
 source: 'online',
+client_marketing_ok: marketingOk,
+marketing_consent_at: marketingOk ? new Date().toISOString() : null,
 });
 if (apptErr) {
 if (apptErr.code === '23505') {
@@ -211,11 +216,27 @@ Transfer to {settings.bank_account_name} · BSB {settings.bank_bsb} · Acc {sett
 {submitError && <div className="error-msg">{submitError}</div>}
 <div style={{display:'flex', justifyContent:'space-between'}}>
 <button className="btn btn-outline" onClick={() => setStep(2)}>← Back</button>
-<button className="btn btn-solid" disabled={!name || !phone || !email || submitting} onClick={confirmBooking}>
+<button className="btn btn-solid" disabled={!name || !phone || !email || submitting} onClick={() => setShowConsent(true)}>
 {submitting ? 'Confirming…' : 'Confirm booking'}
 </button>
 </div>
 </>
+)}
+
+{showConsent && (
+<div style={{position:'fixed', inset:0, background:'rgba(0,0,0,.45)', display:'flex', alignItems:'center', justifyContent:'center', padding:20, zIndex:100}}>
+<div style={{background:'#fff', borderRadius:10, padding:'26px 24px', maxWidth:440, width:'100%', fontSize:14, lineHeight:1.6}}>
+<h2 style={{margin:'0 0 10px', fontSize:20}}>Before we confirm</h2>
+<p style={{margin:'0 0 12px'}}><strong>Your details.</strong> {studio.name} will use your name, mobile and email to manage this booking and send your confirmation and reminder. They are stored securely in Australia and are never sold.</p>
+<label style={{display:'flex', gap:10, alignItems:'flex-start', cursor:'pointer', margin:'0 0 18px'}}>
+<input type="checkbox" checked={marketingOk} onChange={e => setMarketingOk(e.target.checked)} style={{marginTop:4}} />
+<span>Yes, email me a reminder when it is time for my next appointment (optional). I can unsubscribe at any time.</span>
+</label>
+<div style={{display:'flex', gap:10, justifyContent:'flex-end'}}>
+<button className="btn btn-outline" onClick={() => setShowConsent(false)}>Back</button>
+<button className="btn btn-solid" onClick={confirmBooking}>Agree and confirm booking</button>
+</div>
+</div></div>
 )}
 
 {step === 4 && confirmed && (

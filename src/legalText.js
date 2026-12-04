@@ -3,7 +3,7 @@
 // and Tax Disclaimer (Draft)" document. Change TERMS_VERSION whenever the
 // wording changes, so each customer's saved acceptance shows which text they saw.
 
-export const TERMS_VERSION = '2026-12-05b-draft';
+export const TERMS_VERSION = '2026-12-05c-draft';
 
 export const AGREE_LABEL =
   'I have read and agree to the Terms of Service and Privacy Policy. I understand this is a bookkeeping service only and does not include tax, GST or BAS advice.';
@@ -58,6 +58,7 @@ export const LEGAL_SECTIONS = [
       ['Retention and deletion.', 'App data is kept while your account is active. If you close your account, we keep your app data for [30] days so you can export it, then delete it permanently. Uploaded bank statements and reconciliation files are deleted 90 days after delivery unless you ask us to delete them sooner or to keep them longer.'],
       ['Your rights.', 'You can ask to access, correct or delete your personal information by emailing account@ollieconsult.com. If you are unhappy with how we handle a request, we will answer complaints within 30 days. You can also complain to the Office of the Australian Information Commissioner.'],
       ["Your clients' data.", 'If you enter your own clients\' details into the app, you are responsible for having their permission to do so and for telling them how you use their information.'],
+      ['Reminder emails to your clients.', 'If you use the rebooking reminder, we send it for you, only to clients who ticked the optional box on your booking page. Each email carries an unsubscribe link, and you remain responsible for how you use your clients\' information.'],
       ['Breaches.', 'If a data breach is likely to cause you serious harm, we will notify you and the relevant authority as required by law.'],
     ],
   },

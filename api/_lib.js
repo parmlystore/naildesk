@@ -60,11 +60,11 @@ export async function claim(studioId, kind, ref) {
 export const REBOOK_SUBJECT = 'Ready for your next appointment?';
 export const REBOOK_BODY = "Hi {name},\n\nIt's time for your next appointment! We'd love to see you again at {studio}. Ready for your next visit? Use the button below to book.";
 
-export function clientUnsubToken(clientId) {
-  return crypto.createHmac('sha256', secret()).update('client:' + String(clientId)).digest('hex').slice(0, 32);
+export function clientUnsubToken(studioId, email) {
+  return crypto.createHmac('sha256', secret()).update(`rebook:${studioId}:${String(email).toLowerCase()}`).digest('hex').slice(0, 32);
 }
-export function clientUnsubLink(clientId) {
-  return `${APP_URL}/api/unsubscribe-client?c=${clientId}&t=${clientUnsubToken(clientId)}`;
+export function clientUnsubLink(studioId, email) {
+  return `${APP_URL}/api/unsubscribe-client?s=${studioId}&e=${encodeURIComponent(String(email).toLowerCase())}&t=${clientUnsubToken(studioId, email)}`;
 }
 const fill = (t, vars) => String(t).replace(/\{(name|studio)\}/g, (_, k) => vars[k]);
 
@@ -84,7 +84,7 @@ export function renderRebook(studio, client) {
   </div>
   <div style="max-width:520px;margin:14px auto 0;font-size:11px;color:#777;text-align:center;line-height:1.5">
     You are getting this because you are a client of ${esc(studio.name)}${studio.address ? ', ' + esc(studio.address) : ''}.
-    <a href="${clientUnsubLink(client.id)}" style="color:#777">Unsubscribe</a> · Sent with NailDesk
+    <a href="${clientUnsubLink(studio.id, client.email)}" style="color:#777">Unsubscribe</a> · Sent with NailDesk
   </div></div>`;
   return { subject, html };
 }
