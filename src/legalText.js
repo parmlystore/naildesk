@@ -3,7 +3,7 @@
 // and Tax Disclaimer (Draft)" document. Change TERMS_VERSION whenever the
 // wording changes, so each customer's saved acceptance shows which text they saw.
 
-export const TERMS_VERSION = '2026-12-05-draft';
+export const TERMS_VERSION = '2026-12-05b-draft';
 
 export const AGREE_LABEL =
   'I have read and agree to the Terms of Service and Privacy Policy. I understand this is a bookkeeping service only and does not include tax, GST or BAS advice.';
@@ -20,7 +20,7 @@ export const LEGAL_SECTIONS = [
       ['What you get.', 'Basic (A$99, one-time): the management app, with manual calendar entry. Pro (A$399, one-time): everything in Basic plus the online booking link, email confirmations and reminders, double-booking protection and deposit instructions. Prices are in Australian dollars. "One-time" means you pay once for the product, with no monthly fee.'],
       ['Access period.', 'Your purchase includes 5 years of access, updates and email support, counted from the purchase date.'],
       ['After the access period.', 'We will email you 90 days before it ends. You can renew for A$[__] a year, or export your data and stop. If you do neither, your account becomes read-only for 90 days and then closes.'],
-      ['Upgrades.', 'You can upgrade from Basic to Pro by paying the price difference (A$300).'],
+      ['Upgrades.', 'Basic customers can upgrade to Pro for A$300 within 30 days of their purchase date, or A$330 after 30 days. The A$99 already paid is credited in both cases.'],
       ['Fair use.', 'Email sending, storage and bookings are subject to reasonable limits so the service stays stable for everyone. We will contact you before restricting an account.'],
       ['Service continuity.', "We intend to keep the service running. If we ever close a product, we will give at least 12 months' written notice and let you export your data."],
       ['Refunds.', 'You can request a refund within 14 days of purchase, provided you have not materially used the product. Nothing in these terms limits your rights under the Australian Consumer Law.'],
@@ -35,8 +35,8 @@ export const LEGAL_SECTIONS = [
   {
     title: '2. Monthly Bank Reconciliation Add-on',
     items: [
-      ['What it is.', 'A bookkeeping service: we match transactions on your bank or card statements to your own records and return a reconciled file.'],
-      ['Price and scope.', 'Standard price: A$150 per month, for 1 to 2 statements, up to 300 transactions in total. NailDesk customers: A$110 per month for 12 months from the date of their NailDesk purchase, then the standard price applies. We will email you one month before the discount ends. Extra transactions: A$0.50 per transaction above the limit. Delivery: within 5 business days of receiving complete statements after month end.'],
+      ['What it is.', 'A bookkeeping service: we match transactions on your bank, card or payment-platform statements to your own records and return a reconciled file.'],
+      ['Price and scope.', 'Standard price: A$150 per month, for up to 2 statements per month, up to 300 transactions in total. Bank, credit card, Stripe, EFTPOS and similar payment-platform statements all count towards the 2. NailDesk customers: A$110 per month for 12 months from the date of their NailDesk purchase, then the standard price applies. We will email you one month before the discount ends. Extra transactions: A$0.50 per transaction above the limit. Delivery: within 5 business days of receiving complete statements after month end.'],
       ['What you must provide.', 'Complete, readable statements and any records needed to identify transactions. If statements are incomplete or very disorganised, we may charge extra after telling you first.'],
       ['Payment.', 'Billed monthly in advance. Work already started is not refundable.'],
       ['How we prepare it.', 'We use an automated bookkeeping tool to prepare the reconciliation, and a person reviews it before we send it to you. Tools can make mistakes. If you tell us about an error within [30] days of delivery, we will correct it free of charge.'],
