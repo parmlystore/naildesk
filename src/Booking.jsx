@@ -11,6 +11,12 @@ out.push(d);
 }
 return out;
 }
+// Shows a pasted payment link as a clickable link, or plain text such as a PayID.
+function DepositText({ text }) {
+  const t = String(text || '').trim();
+  if (/^https:\/\/\S+$/i.test(t)) return <a href={t} target="_blank" rel="noopener noreferrer" style={{color:'inherit', textDecoration:'underline'}}>Pay your deposit here</a>;
+  return <span>{t}</span>;
+}
 function fmtDate(d) { return d.toISOString().slice(0, 10); }
 function dayLabel(d) { return d.toLocaleDateString('en-AU', { weekday: 'short' }).toUpperCase(); }
 function dayNum(d) { return d.getDate(); }
@@ -206,6 +212,12 @@ onClick={() => !isFull && setSlot(t)}>
 <div className="field"><label>Full name</label><input value={name} onChange={e => setName(e.target.value)} /></div>
 <div className="field"><label>Mobile</label><input value={phone} onChange={e => setPhone(e.target.value)} /></div>
 <div className="field"><label>Email</label><input type="email" value={email} onChange={e => setEmail(e.target.value)} /></div>
+{service?.deposit_info && (
+<div style={{background:'var(--amber-light)', color:'var(--amber)', fontSize:'0.85rem', padding:'12px 14px', borderRadius:5, marginBottom:16}}>
+<strong>Deposit</strong><br/>
+<DepositText text={service.deposit_info} /> Use your name or booking reference as the payment reference.
+</div>
+)}
 {settings?.require_deposit && settings?.deposit_amount > 0 && (
 <div style={{background:'var(--amber-light)', color:'var(--amber)', fontSize:'0.85rem', padding:'12px 14px', borderRadius:5, marginBottom:16}}>
 <strong>Deposit — ${Number(settings.deposit_amount).toFixed(0)}</strong><br/>
@@ -250,6 +262,12 @@ Transfer to {settings.bank_account_name} · BSB {settings.bank_bsb} · Acc {sett
 <div style={{display:'flex', justifyContent:'space-between', padding:'6px 0'}}><span>When</span><span>{dates[dateIdx].toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' })}, {slot}</span></div>
 <div style={{display:'flex', justifyContent:'space-between', padding:'6px 0'}}><span>Price</span><span>${Number(service.price).toFixed(0)}</span></div>
 </div>
+{service?.deposit_info && (
+<div style={{background:'var(--amber-light)', color:'var(--amber)', fontSize:'0.85rem', padding:'12px 14px', borderRadius:5, margin:'0 0 16px', textAlign:'left'}}>
+<strong>Deposit to secure your booking</strong><br/>
+<DepositText text={service.deposit_info} /> Reference: {confirmed.reference}
+</div>
+)}
 <p className="sub">A confirmation has been recorded — the studio has been notified instantly.</p>
 </div>
 )}
