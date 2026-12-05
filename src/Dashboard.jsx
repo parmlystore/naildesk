@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from './supabaseClient.js';
+import { policyOf, policyLines } from './policy.js';
 import { Reminders } from './Reminders.jsx';
 import { Accounting, AccountingBox, AdminConsole, AgreeModal, ADMIN_EMAIL } from './Accounting.jsx';
 
@@ -432,6 +433,26 @@ return (
 <button key={opt} className={'slot-pill' + (currentSlot === opt ? ' selected' : '')} onClick={() => save({ slot_length_mins: opt })}>{slotLabels[opt]}</button>
 ))}
 </div>
+</div>
+
+<div className="settings-card">
+<div className="settings-card-head">Cancelling and rescheduling</div>
+<p className="sub" style={{fontSize:'0.8rem', margin:'0 0 14px'}}>Clients cancel or reschedule with their booking reference and email. You choose the rules. They are shown on your booking page.</p>
+<div className="field"><label>Free cancellation until this long before the appointment</label>
+<select value={policyOf(settings).cancel_cutoff_hours} onChange={e => save({ cancel_cutoff_hours: Number(e.target.value) })}>
+{[2, 6, 12, 24, 48, 72].map(h => <option key={h} value={h}>{h} hours</option>)}
+</select></div>
+<div className="field"><label>If they cancel later than that</label>
+<select value={policyOf(settings).late_cancel_rule} onChange={e => save({ late_cancel_rule: e.target.value })}>
+<option value="fee_kept">Deposit or booking fee is not refundable</option>
+<option value="free">Still free</option>
+</select></div>
+<div className="field"><label>Rescheduling</label>
+<select value={policyOf(settings).reschedule_rule} onChange={e => save({ reschedule_rule: e.target.value })}>
+<option value="free_before_cutoff">Free until the cut-off, then treated as a late cancellation</option>
+<option value="always_free">Always free</option>
+</select></div>
+<p className="sub" style={{fontSize:'0.8rem', margin:0}}>Clients will see: {policyLines(settings).join(' ')}</p>
 </div>
 
 <div className="settings-card">

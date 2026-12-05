@@ -3,6 +3,7 @@ import { supabase } from './supabaseClient.js';
 import Login from './Login.jsx';
 import Dashboard from './Dashboard.jsx';
 import Booking from './Booking.jsx';
+import Manage from './Manage.jsx';
 
 // ── COLOURS ──────────────────────────────────────────────────────
 const C = {
@@ -497,6 +498,7 @@ setSession(sess);
 return () => listener.subscription.unsubscribe();
 }, []);
 
+if (__path.replace(/\/$/, '') === '/manage') { return <Manage />; }
 if (__bookingSlug) { return <Booking slug={__bookingSlug} />; }
 const __pathMatch = __path.match(/^\/book\/([a-zA-Z0-9-]+)/);
 if (__pathMatch) { return <Booking slug={__pathMatch[1]} />; }

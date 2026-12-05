@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { policyLines } from './policy.js';
 import { supabase } from './supabaseClient.js';
 
 function nextDays(n) {
@@ -55,6 +56,10 @@ const [submitError, setSubmitError] = useState('');
 const [confirmed, setConfirmed] = useState(null);
 const [showConsent, setShowConsent] = useState(false);
 const [marketingOk, setMarketingOk] = useState(false);
+const __q = new URLSearchParams(window.location.search);
+const rescheduleRef = __q.get('reschedule');
+const rescheduleEmail = __q.get('e');
+const [rescheduleInfo, setRescheduleInfo] = useState(null);
 
 const blockedSet = new Set(blockedDates.filter(x => x.all_day !== false).map(x => x.date));
 const dates = nextDays(21).filter(d => !blockedSet.has(fmtDate(d))).slice(0, 7);
@@ -74,6 +79,15 @@ setServices(svc || []);
 setSettings(bs || null);
 setBlockedDates(bd || []);
 setLoading(false);
+if (rescheduleRef && rescheduleEmail) {
+try {
+const r = await fetch('/api/booking-manage', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'lookup', ref: rescheduleRef, email: rescheduleEmail }) });
+if (r.ok) {
+const b = await r.json();
+if (b.canChange) { setRescheduleInfo(b); setName(b.name || ''); setPhone(b.phone || ''); setEmail(b.email || ''); const sv = (svc || []).find(x => x.name === b.service); if (sv) setService(sv); }
+}
+} catch (e) { /* fall back to a normal booking */ }
+}
 })();
 }, [slug]);
 
@@ -128,7 +142,15 @@ setSubmitError('Something went wrong — please try again.');
 setSubmitting(false);
 return;
 }
-setConfirmed({ reference });
+let moveNote = '';
+if (rescheduleInfo) {
+try {
+const r = await fetch('/api/booking-manage', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'reschedule_done', ref: rescheduleInfo.reference, email, newRef: reference }) });
+const j = await r.json().catch(() => ({}));
+moveNote = r.ok ? (j.late ? 'Your first booking was inside the free period, so its deposit or booking fee is not refundable.' : 'Your first booking has been cancelled at no cost.') : '';
+} catch (e) { /* studio can fix manually */ }
+}
+setConfirmed({ reference, moveNote });
 setSubmitting(false);
 setStep(4);
 }
@@ -212,6 +234,8 @@ onClick={() => !isFull && setSlot(t)}>
 <div className="field"><label>Full name</label><input value={name} onChange={e => setName(e.target.value)} /></div>
 <div className="field"><label>Mobile</label><input value={phone} onChange={e => setPhone(e.target.value)} /></div>
 <div className="field"><label>Email</label><input type="email" value={email} onChange={e => setEmail(e.target.value)} /></div>
+{rescheduleInfo && <div style={{background:'var(--pink-light)', padding:'12px 14px', borderRadius:5, marginBottom:16, fontSize:'0.85rem'}}>You are rescheduling booking {rescheduleInfo.reference}. Choose your new time, then confirm.</div>}
+<p className="sub" style={{fontSize:'0.8rem', margin:'0 0 14px'}}>{policyLines(settings).join(' ')}</p>
 {service?.deposit_info && (
 <div style={{background:'var(--amber-light)', color:'var(--amber)', fontSize:'0.85rem', padding:'12px 14px', borderRadius:5, marginBottom:16}}>
 <strong>Deposit</strong><br/>
@@ -268,6 +292,8 @@ Transfer to {settings.bank_account_name} · BSB {settings.bank_bsb} · Acc {sett
 <DepositText text={service.deposit_info} /> Reference: {confirmed.reference}
 </div>
 )}
+{confirmed.moveNote && <p className="sub">{confirmed.moveNote}</p>}
+<p className="sub"><a href={`/manage?ref=${encodeURIComponent(confirmed.reference)}&e=${encodeURIComponent(email)}`} style={{textDecoration:'underline'}}>Need to cancel or reschedule? Manage your booking</a><br/>{policyLines(settings).join(' ')}</p>
 <p className="sub">A confirmation has been recorded — the studio has been notified instantly.</p>
 </div>
 )}
