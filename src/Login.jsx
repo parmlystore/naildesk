@@ -7,7 +7,12 @@ const [password, setPassword] = useState('');
 const [showPassword, setShowPassword] = useState(false);
 const [error, setError] = useState('');
 const [loading, setLoading] = useState(false);
-const [mode, setMode] = useState('signin'); // 'signin' | 'signup' | 'reset'
+const params = new URLSearchParams(window.location.search);
+// Arriving from the website's Order buttons: remember the plan and add-on, and start on sign-up.
+if (params.get('plan')) {
+try { localStorage.setItem('nd_plan', params.get('plan')); localStorage.setItem('nd_addon', params.get('addon') === '1' ? '1' : ''); } catch (e) { /* ignore */ }
+}
+const [mode, setMode] = useState(params.get('plan') ? 'signup' : 'signin'); // 'signin' | 'signup' | 'reset'
 const [resetSent, setResetSent] = useState(false);
 
 async function handleSubmit(e) {

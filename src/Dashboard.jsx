@@ -126,7 +126,11 @@ return (
 }
 
 function Locked({ studio, onUpdate, checkoutStatus }) {
-const [selectedTier, setSelectedTier] = useState(studio.tier || 'pro');
+const [selectedTier, setSelectedTier] = useState(() => {
+const t = (() => { try { return localStorage.getItem('nd_plan'); } catch (e) { return null; } })();
+return ['basic', 'pro'].includes(t) ? t : (studio.tier || 'pro');
+});
+const [addon, setAddon] = useState(() => { try { return localStorage.getItem('nd_addon') === '1'; } catch (e) { return false; } });
 const [redirecting, setRedirecting] = useState(false);
 const [error, setError] = useState('');
 const [confirming, setConfirming] = useState(checkoutStatus === 'success');
@@ -156,7 +160,7 @@ try {
 const res = await fetch('/api/create-checkout-session', {
 method: 'POST',
 headers: { 'Content-Type': 'application/json' },
-body: JSON.stringify({ studioId: studio.id, tier: selectedTier, ownerEmail: studio.owner_email }),
+body: JSON.stringify({ studioId: studio.id, tier: selectedTier, ownerEmail: studio.owner_email, addon }),
 });
 const data = await res.json();
 if (!res.ok || !data.url) {
@@ -201,9 +205,16 @@ borderRadius:6, padding:16, cursor:'pointer', background: selectedTier === p.key
 </div>
 ))}
 </div>
+<label style={{display:'flex', gap:12, alignItems:'flex-start', border:'1px solid var(--border)', borderRadius:6, padding:16, marginBottom:24, cursor:'pointer', background: addon ? 'var(--pink-light)' : 'transparent'}}>
+<input type="checkbox" checked={addon} onChange={e => setAddon(e.target.checked)} style={{marginTop:4}} />
+<span>
+<strong>Add monthly bank reconciliation: $110 a month</strong>
+<span style={{display:'block', fontSize:'0.8rem', color:'var(--ink-soft)', lineHeight:1.5, marginTop:4}}>$110 a month for your first 12 months, then $150. Up to 2 statements and 300 transactions a month, then $0.50 each extra. Cancel before your next billing date. Bookkeeping only.</span>
+</span>
+</label>
 {error && <div className="error-msg">{error}</div>}
 <button className="btn btn-solid" style={{width:'100%', justifyContent:'center'}} onClick={() => setShowAgree(true)} disabled={redirecting}>
-{redirecting ? 'Redirecting to payment…' : `Continue to payment: ${PLANS.find(p => p.key === selectedTier)?.price}`}
+{redirecting ? 'Redirecting to payment…' : `Continue to payment: ${PLANS.find(p => p.key === selectedTier)?.price}${addon ? ' + $110 a month' : ''}`}
 </button>
 <div style={{textAlign:'center', marginTop:16}}>
 <span className="nav-item logout-item" style={{display:'inline', cursor:'pointer'}} onClick={() => supabase.auth.signOut()}>Sign out</span>

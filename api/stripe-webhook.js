@@ -49,10 +49,14 @@ console.error('Webhook: checkout session had no client_reference_id, skipping.')
 return res.status(200).json({ received: true, skipped: true });
 }
 
-const { error } = await supabase
-.from('studios')
-.update({ unlocked: true, stripe_customer_id: stripeCustomerId, tier, paid_at: new Date().toISOString() })
-.eq('id', studioId);
+const update = { unlocked: true, stripe_customer_id: stripeCustomerId, tier, paid_at: new Date().toISOString() };
+if (session.metadata?.addon === '1') {
+// Bought together with the plan: add-on on, $110 for 12 months (reminder email goes out a month before it ends).
+const ends = new Date(); ends.setFullYear(ends.getFullYear() + 1);
+update.accounting_addon = true;
+update.accounting_discount_ends = ends.toISOString().slice(0, 10);
+}
+const { error } = await supabase.from('studios').update(update).eq('id', studioId);
 
 if (error) {
 console.error('Webhook: failed to unlock studio', studioId, error);
