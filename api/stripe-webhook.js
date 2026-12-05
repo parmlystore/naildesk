@@ -7,6 +7,7 @@
 
 import Stripe from 'stripe';
 import { createClient } from '@supabase/supabase-js';
+import { sendEmail, wrap, esc, ADMIN_EMAIL } from './_lib.js';
 
 export const config = {
 api: { bodyParser: false },
@@ -40,6 +41,8 @@ return res.status(400).json({ error: `Webhook Error: ${e.message}` });
 
 if (event.type === 'checkout.session.completed') {
 const session = event.data.object;
+// Only act on money actually received.
+if (session.payment_status && session.payment_status !== 'paid') return res.status(200).json({ received: true, skipped: 'unpaid' });
 const studioId = session.client_reference_id;
 const stripeCustomerId = typeof session.customer === 'string' ? session.customer : session.customer?.id;
 const tier = session.metadata?.tier || null;
@@ -61,6 +64,31 @@ const { error } = await supabase.from('studios').update(update).eq('id', studioI
 if (error) {
 console.error('Webhook: failed to unlock studio', studioId, error);
 return res.status(500).json({ error: 'Failed to unlock studio' });
+}
+}
+
+// Add-on renewals: a failed monthly payment switches the add-on off (no bookkeeping until it is paid);
+// a later successful payment switches it back on. A cancelled subscription switches it off.
+if (['invoice.payment_failed', 'invoice.paid', 'customer.subscription.deleted'].includes(event.type)) {
+const obj = event.data.object;
+const subId = event.type === 'customer.subscription.deleted' ? obj.id : (obj.subscription || obj.parent?.subscription_details?.subscription);
+if (subId) {
+const sub = event.type === 'customer.subscription.deleted' ? obj : await stripe.subscriptions.retrieve(subId);
+const studioId = sub.metadata?.studioId;
+if (studioId && sub.metadata?.addon === '1') {
+const on = event.type === 'invoice.paid';
+// The first payment is handled at checkout; renewals are what switch it on and off here.
+if (event.type !== 'invoice.paid' || obj.billing_reason === 'subscription_cycle') {
+await supabase.from('studios').update({ accounting_addon: on }).eq('id', studioId);
+}
+if (!on) {
+const { data: st } = await supabase.from('studios').select('name,owner_email').eq('id', studioId).maybeSingle();
+try {
+await sendEmail(ADMIN_EMAIL, `Add-on ${event.type === 'invoice.payment_failed' ? 'payment failed' : 'cancelled'}: ${st?.name || studioId}`,
+wrap('Reconciliation add-on switched off', `<p>${esc(st?.name || studioId)} (${esc(st?.owner_email || '')}) is switched off: ${event.type === 'invoice.payment_failed' ? 'the monthly payment failed' : 'the subscription was cancelled'}. Do not do their bookkeeping until it is paid.</p>`));
+} catch (e) { console.error('Webhook: alert email failed', e.message); }
+}
+}
 }
 }
 
