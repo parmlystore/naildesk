@@ -16,19 +16,17 @@ export default async function handler(req, res) {
 
   const b = req.body || {};
   if (b.website) return res.status(200).json({ ok: true }); // honeypot: silently drop bots
-  const name = String(b.name || '').trim().slice(0, 120);
   const email = String(b.email || '').trim().slice(0, 200);
-  const role = ['pilot', 'school', 'other'].includes(b.role) ? b.role : 'other';
-  const message = String(b.message || '').trim().slice(0, 2000);
-  if (!name || !/^\S+@\S+\.\S+$/.test(email) || b.consent !== true) return res.status(400).json({ error: 'Missing details' });
+  if (!/^\S+@\S+\.\S+$/.test(email)) return res.status(400).json({ error: 'Missing details' });
+  const name = '', role = 'other', message = '';
 
-  const { error } = await db.from('partner_enquiries').insert({ name, email, role, message: message || null, consent: true });
+  const { error } = await db.from('partner_enquiries').insert({ name, email, role, message: null, consent: true });
   if (error) return res.status(500).json({ error: 'Could not save' });
 
   const label = { pilot: 'Pilot partner', school: 'School or tutor', other: 'Other' }[role];
   try {
-    await sendEmail(ADMIN_EMAIL, `New enquiry: ${label} - ${name}`, wrap('New "Work with us" enquiry',
-      `<p><strong>${esc(name)}</strong> (${esc(email)})<br>I am a: ${esc(label)}</p><p>${esc(message).replace(/\n/g, '<br>') || '(no message)'}</p><p>Reply to them within the promised time.</p>`),
+    await sendEmail(ADMIN_EMAIL, `Work with us: ${email}`, wrap('New "Work with us" enquiry',
+      `<p>${esc(email)} left their email on the Work with us box.</p><p>Reply to them.</p>`),
       { replyTo: email });
   } catch (e) { /* stored already; alert is best-effort */ }
   return res.status(200).json({ ok: true });
