@@ -3,7 +3,7 @@
 // and Tax Disclaimer (Draft)" document. Change TERMS_VERSION whenever the
 // wording changes, so each customer's saved acceptance shows which text they saw.
 
-export const TERMS_VERSION = '2026-12-05c-draft';
+export const TERMS_VERSION = '2026-12-05d-draft';
 
 export const AGREE_LABEL =
   'I have read and agree to the Terms of Service and Privacy Policy. I understand this is a bookkeeping service only and does not include tax, GST or BAS advice.';
@@ -19,7 +19,8 @@ export const LEGAL_SECTIONS = [
       ['Acceptance.', 'You must tick the box to accept these terms and the Privacy Policy before you pay or upload any statements. We record the date and time of your acceptance.'],
       ['What you get.', 'Basic (A$99, one-time): the management app, with manual calendar entry. Pro (A$399, one-time): everything in Basic plus the online booking link, email confirmations and reminders, double-booking protection and deposit instructions. Prices are in Australian dollars. "One-time" means you pay once for the product, with no monthly fee.'],
       ['Access period.', 'Your purchase includes 5 years of access, updates and email support, counted from the purchase date.'],
-      ['After the access period.', 'We will email you 90 days before it ends. You can renew for A$[__] a year, or export your data and stop. If you do neither, your account becomes read-only for 90 days and then closes.'],
+      ['After the access period.', 'We will email you 90 days before it ends. You can renew for A$89 a year. After that the fee may be adjusted once a year in line with CPI, and we will give you 90 days\' notice of any change. Or you can export your data and leave at any time. If you do neither, your account becomes read-only for 90 days and then closes.'],
+      ['Referrals.', 'If you were referred by a school or tutor, they may earn a commission from your purchase. It does not change your price.'],
       ['Upgrades.', 'Basic customers can upgrade to Pro for A$300 within 30 days of their purchase date, or A$330 after 30 days. The A$99 already paid is credited in both cases.'],
       ['Fair use.', 'Email sending, storage and bookings are subject to reasonable limits so the service stays stable for everyone. We will contact you before restricting an account.'],
       ['Service continuity.', "We intend to keep the service running. If we ever close a product, we will give at least 12 months' written notice and let you export your data."],
