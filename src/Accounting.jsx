@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from './supabaseClient.js';
+import { AccountantPack } from './AccountantPack.jsx';
 import { TERMS_VERSION, AGREE_LABEL, MARKETING_LABEL, LEGAL_SECTIONS } from './legalText.js';
 
 export const ADMIN_EMAIL = 'account@ollieconsult.com';
@@ -209,6 +210,7 @@ export function Accounting({ studio }) {
           <h1>Monthly bank reconciliation</h1>
           <p className="sub">Upload your statement each month. We match it to your records and send back a reconciled file.</p>
         </div>
+        <AccountantPack studio={studio} />
         <div className="acc-card">
           <ul className="acc-list">
             <li>1–2 bank or card statements, up to 300 transactions a month</li>
@@ -298,6 +300,8 @@ export function Accounting({ studio }) {
         <h1>Upload your monthly statement</h1>
         <p className="sub">CSV or PDF, up to 10 MB each. We reply within 5 business days of a complete statement. Bookkeeping only: we can’t give tax, GST or BAS advice.</p>
       </div>
+
+      <AccountantPack studio={studio} />
 
       <div className="acc-card">
         <div className="acc-upload">
