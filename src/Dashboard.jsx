@@ -18,8 +18,8 @@ const NAV = [
 ];
 
 const PLANS = [
-{ key: 'basic', label: 'Basic', price: '$99', blurb: 'Full studio management app. Clients, finances, price list. Manual calendar entry.' },
-{ key: 'pro', label: 'Pro', price: '$399', blurb: 'Everything in Basic, plus 24/7 online booking, email confirmations and deposit handling.' },
+{ key: 'basic', label: 'Basic', price: '$99', blurb: 'Books and client records. Clients, income and expenses, price list. You enter bookings yourself.' },
+{ key: 'pro', label: 'Pro', price: '$399', blurb: 'Books and bookings. Everything in Basic, plus a 24/7 online booking link, email confirmations and reminders.' },
 ];
 
 export default function Dashboard({ session }) {
