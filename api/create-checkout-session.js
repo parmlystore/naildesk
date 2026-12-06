@@ -5,6 +5,7 @@
 // Requires STRIPE_SECRET_KEY as a Vercel environment variable.
 
 import Stripe from 'stripe';
+import { db } from './_lib.js';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
 
@@ -16,7 +17,10 @@ pro: { amount: 39900, label: 'Pro' },
 export default async function handler(req, res) {
 if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
-const { studioId, tier, ownerEmail, addon } = req.body || {};
+const { studioId, tier, ownerEmail, addon, addonOnly } = req.body || {};
+
+// Add bookkeeping later from the Subscription page: add-on only, never changes the plan or unlocks anything.
+if (addonOnly === true && studioId) return addonOnlyCheckout(req, res, studioId, ownerEmail);
 
 if (!studioId || !tier || !TIER_PRICES[tier]) {
 return res.status(400).json({ error: 'Missing or invalid studioId/tier' });
@@ -81,4 +85,32 @@ await stripe.coupons.create({
 id: ADDON_COUPON_ID, name: 'Reconciliation: first 12 months', amount_off: 4000, currency: 'aud',
 duration: 'repeating', duration_in_months: 12, applies_to: { products: [productId] },
 });
+}
+
+async function addonOnlyCheckout(req, res, studioId, ownerEmail) {
+  try {
+    const { data: st } = await db.from('studios').select('id, tier, unlocked, accounting_addon').eq('id', studioId).maybeSingle();
+    if (!st) return res.status(404).json({ error: 'Studio not found' });
+    if (st.accounting_addon) return res.status(400).json({ error: 'Already on' });
+    const origin = `https://${req.headers.host}`;
+    const { priceId, productId } = await addonPrice();
+    // NailDesk plan holders (paid or free pilot) get the $110 rate for 12 months; the $150 rate is standard.
+    const discounted = !!st.unlocked;
+    if (discounted) await addonCoupon(productId);
+    const session = await stripe.checkout.sessions.create({
+      client_reference_id: studioId,
+      customer_email: ownerEmail || undefined,
+      mode: 'subscription',
+      line_items: [{ price: priceId, quantity: 1 }],
+      ...(discounted ? { discounts: [{ coupon: ADDON_COUPON_ID }] } : {}),
+      metadata: { studioId, addon: '1', addon_only: '1', discounted: discounted ? '1' : '' },
+      subscription_data: { metadata: { studioId, addon: '1' } },
+      success_url: `${origin}/login?checkout=addon`,
+      cancel_url: `${origin}/login?checkout=cancelled`,
+    });
+    return res.status(200).json({ url: session.url });
+  } catch (e) {
+    console.error('Stripe add-on checkout error:', e);
+    return res.status(500).json({ error: 'Failed to start checkout' });
+  }
 }

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { supabase } from './supabaseClient.js';
 import { policyOf, policyLines } from './policy.js';
 import { Reminders } from './Reminders.jsx';
+import { Subscription } from './Subscription.jsx';
 import { Accounting, AccountingBox, AdminConsole, AgreeModal, ADMIN_EMAIL } from './Accounting.jsx';
 
 const NAV = [
@@ -15,6 +16,7 @@ const NAV = [
 { key: 'todo', label: 'To-do' },
 { key: 'stock', label: 'Stock' },
 { key: 'accounting', label: 'Accounting' },
+{ key: 'subscription', label: 'Subscription' },
 { key: 'support', label: 'Support' },
 ];
 
@@ -78,6 +80,7 @@ return (
 {page === 'todo' && <Todo studio={studio} />}
 {page === 'stock' && <Stock studio={studio} />}
 {page === 'accounting' && <Accounting studio={studio} />}
+{page === 'subscription' && <Subscription studio={studio} />}
 {page === 'support' && <Support studio={studio} session={session} />}
 </div>
 </div>
