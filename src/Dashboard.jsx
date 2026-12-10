@@ -160,7 +160,7 @@ try {
 const res = await fetch('/api/create-checkout-session', {
 method: 'POST',
 headers: { 'Content-Type': 'application/json' },
-body: JSON.stringify({ studioId: studio.id, tier: selectedTier, ownerEmail: studio.owner_email, addon }),
+body: JSON.stringify({ studioId: studio.id, tier: selectedTier, ownerEmail: studio.owner_email, addon, ref: (() => { try { return localStorage.getItem('nd_ref') || ''; } catch (e) { return ''; } })() }),
 });
 const data = await res.json();
 if (!res.ok || !data.url) {

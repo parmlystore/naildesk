@@ -2,6 +2,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App.jsx';
 import Onboarding from './Onboarding.jsx';
+import Partner from './Partner.jsx';
 import './styles.css';
 import { registerSW } from 'virtual:pwa-register';
 
@@ -29,8 +30,10 @@ window.location.reload();
 // here rather than adding a router dependency.
 const isOnboarding = typeof window !== 'undefined' && window.location.pathname.replace(/\/$/, '') === '/onboarding';
 
+const isPartner = typeof window !== 'undefined' && window.location.pathname.replace(/\/$/, '') === '/partner';
+
 ReactDOM.createRoot(document.getElementById('root')).render(
 <React.StrictMode>
-{isOnboarding ? <Onboarding /> : <App />}
+{isOnboarding ? <Onboarding /> : isPartner ? <Partner /> : <App />}
 </React.StrictMode>
 );

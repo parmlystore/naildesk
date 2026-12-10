@@ -12,6 +12,7 @@ const params = new URLSearchParams(window.location.search);
 if (params.get('plan')) {
 try { localStorage.setItem('nd_plan', params.get('plan')); localStorage.setItem('nd_addon', params.get('addon') === '1' ? '1' : ''); } catch (e) { /* ignore */ }
 }
+if (params.get('ref')) { try { localStorage.setItem('nd_ref', params.get('ref').toUpperCase().slice(0, 20)); } catch (e) { /* ignore */ } }
 const [mode, setMode] = useState(params.get('plan') ? 'signup' : 'signin'); // 'signin' | 'signup' | 'reset'
 const [resetSent, setResetSent] = useState(false);
 

@@ -65,6 +65,25 @@ if (error) {
 console.error('Webhook: failed to unlock studio', studioId, error);
 return res.status(500).json({ error: 'Failed to unlock studio' });
 }
+// Partner programme: credit the partner whose link or code was used. Never blocks the unlock.
+try { await recordPartnerSale(session, studioId, tier); } catch (e) { console.error('Webhook: partner sale failed', e.message); }
+}
+
+// A refund removes the partner's sale (so it stops counting and earning).
+if (event.type === 'charge.refunded') {
+try {
+const ch = event.data.object;
+if (ch.refunded && ch.customer) {
+const { data: st } = await supabase.from('studios').select('id').eq('stripe_customer_id', ch.customer).maybeSingle();
+if (st) {
+const { data: sale } = await supabase.from('partner_sales').select('*').eq('studio_id', st.id).is('refunded_at', null).maybeSingle();
+// Only the plan payment: a charge made within a day of the sale and at least its size.
+if (sale && Math.abs(ch.created * 1000 - new Date(sale.paid_at).getTime()) < 86400000 && ch.amount >= sale.amount_cents) {
+await supabase.from('partner_sales').update({ refunded_at: new Date().toISOString() }).eq('id', sale.id);
+}
+}
+}
+} catch (e) { console.error('Webhook: partner refund failed', e.message); }
 }
 
 // Add-on renewals: a failed monthly payment switches the add-on off (no bookkeeping until it is paid);
@@ -93,4 +112,19 @@ wrap('Reconciliation add-on switched off', `<p>${esc(st?.name || studioId)} (${e
 }
 
 return res.status(200).json({ received: true });
+}
+
+async function recordPartnerSale(session, studioId, tier) {
+const ref = String(session.metadata?.ref || '').trim().toUpperCase();
+if (!ref || !['basic', 'pro'].includes(tier)) return;
+const { data: partner } = await supabase.from('partners').select('id,email').eq('code', ref).eq('status', 'active').maybeSingle();
+if (!partner) return;
+const { data: st } = await supabase.from('studios').select('owner_email').eq('id', studioId).maybeSingle();
+if (st?.owner_email && st.owner_email.toLowerCase() === partner.email) return; // no self-referrals
+// The plan line only (the add-on is not commissionable).
+const items = await stripe.checkout.sessions.listLineItems(session.id, { limit: 10 });
+const plan = items.data.find(i => /plan/i.test(i.description || ''));
+const amount = plan ? plan.amount_total : session.amount_total;
+if (!amount) return;
+await supabase.from('partner_sales').insert({ partner_id: partner.id, studio_id: studioId, tier, amount_cents: amount, paid_at: new Date().toISOString() });
 }

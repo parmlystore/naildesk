@@ -16,7 +16,7 @@ pro: { amount: 39900, label: 'Pro' },
 export default async function handler(req, res) {
 if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
-const { studioId, tier, ownerEmail, addon } = req.body || {};
+const { studioId, tier, ownerEmail, addon, ref } = req.body || {};
 
 if (!studioId || !tier || !TIER_PRICES[tier]) {
 return res.status(400).json({ error: 'Missing or invalid studioId/tier' });
@@ -34,7 +34,7 @@ quantity: 1,
 const base = {
 client_reference_id: studioId,
 customer_email: ownerEmail || undefined,
-metadata: { studioId, tier, addon: wantsAddon ? '1' : '' },
+metadata: { studioId, tier, addon: wantsAddon ? '1' : '', ref: String(ref || '').slice(0, 20) },
 success_url: `${origin}/login?checkout=success`,
 cancel_url: `${origin}/login?checkout=cancelled`,
 };
