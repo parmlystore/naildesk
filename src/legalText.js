@@ -3,7 +3,7 @@
 // and Tax Disclaimer (Draft)" document. Change TERMS_VERSION whenever the
 // wording changes, so each customer's saved acceptance shows which text they saw.
 
-export const TERMS_VERSION = '2026-12-05d-draft';
+export const TERMS_VERSION = '2026-12-14-draft';
 
 export const AGREE_LABEL =
   'I have read and agree to the Terms of Service and Privacy Policy. I understand this is a bookkeeping service only and does not include tax, GST or BAS advice.';
@@ -43,6 +43,7 @@ export const LEGAL_SECTIONS = [
       ['How we prepare it.', 'We use an automated bookkeeping tool to prepare the reconciliation, and a person reviews it before we send it to you. Tools can make mistakes. If you tell us about an error within [30] days of delivery, we will correct it free of charge.'],
       ['Cancelling.', 'You can cancel the add-on at any time before your next billing date.'],
       ['Price changes.', 'We will give you at least 30 days\' written notice before any change to the add-on price.'],
+      ['Not an accounting system.', 'NailDesk is booking and record-keeping software. It is not a bookkeeping or accounting system and does not replace an accountant. You still need an accountant or registered tax agent for your books, GST, BAS and tax.'],
       ['Bookkeeping only.', 'This service does not include tax, GST or BAS advice (see section 4).'],
     ],
   },
