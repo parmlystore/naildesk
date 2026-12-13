@@ -643,6 +643,7 @@ const total = income.reduce((s, r) => s + Number(r.amount), 0) - expenses.reduce
 return (
 <>
 <div className="page-head"><span className="eyebrow">Income &amp; Expenses</span><h1>Income and expenses</h1></div>
+<p className="sub" style={{margin:'-4px 0 16px'}}>NailDesk is not a bookkeeping or accounting system. It keeps simple records for you and your accountant. You still need an accountant for your books, GST, BAS and tax.</p>
 <div className="inline-form">
 <select value={type} onChange={e => setType(e.target.value)}>
 <option value="income">Income</option>
