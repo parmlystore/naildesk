@@ -3,7 +3,7 @@
 // and Tax Disclaimer (Draft)" document. Change TERMS_VERSION whenever the
 // wording changes, so each customer's saved acceptance shows which text they saw.
 
-export const TERMS_VERSION = '2026-12-27-draft';
+export const TERMS_VERSION = '2026-12-27b-draft';
 
 export const AGREE_LABEL =
   'I have read and agree to the Terms of Service and Privacy Policy. I understand this is a bookkeeping service only and does not include tax, GST or BAS advice.';
@@ -52,9 +52,9 @@ export const LEGAL_SECTIONS = [
     items: [
       ['What we collect.', 'Your name, email, phone, business name and the business data you enter (clients, bookings, income and expenses). For the reconciliation add-on, we also receive your bank and card statements.'],
       ['Why we collect it.', 'To provide and support the products, process payments, send confirmations and reminders, and deliver the reconciliation service. We will also email you about your plan, renewal and any price changes. If you tick the optional box, we will send you news and offers, and you can unsubscribe at any time.'],
-      ['Where it is stored.', 'Your data is stored in a managed database hosted in Sydney, Australia. The app is delivered through a global network for speed. Payments are processed by Stripe. Emails are sent through Resend. These providers may process data in other countries.'],
-      ['Security.', "Data is encrypted in transit and at rest. Each business's data is separated from other businesses. Statements you upload are used only to prepare your reconciliation. Only authorised staff and the providers listed in this policy can access them. We never sell them or share them for any other purpose."],
-      ['BookWell.', 'We use BookWell, a bookkeeping tool operated by Finnovation Pty Ltd, to help prepare reconciliations. [Disclosure of Leona\'s connection to BookWell to be added: e.g. owner, director or shareholder.] BookWell stores data in Sydney and uses Google Gemini. Your data is kept separate from other customers and is not used to train public AI models. BookWell may use de-identified, aggregated data to improve its service.'],
+      ['Where it is stored.', 'Your data is stored in Sydney, Australia. We use Stripe for payments and Resend for email. These providers may process data in other countries.'],
+      ['Security.', "Data is encrypted in transit and at rest, and each business's data is kept separate. Statements you upload are used only to prepare your reconciliation. We never sell them or share them for any other purpose."],
+      ['BookWell.', 'We use BookWell, a bookkeeping tool run by Finnovation Pty Ltd, to help prepare reconciliations. BookWell stores data in Sydney and uses Google Gemini. Your data is kept separate and is not used to train public AI models. BookWell may use de-identified, aggregated data to improve its service.'],
       ['Before you upload.', 'Please black out tax file numbers, passwords and full card numbers on any statement before you upload it.'],
       ['We do not sell your data.', 'We do not sell or rent your information, and we do not share it except with the providers above or where the law requires.'],
       ['Retention and deletion.', 'App data is kept while your account is active. If you close your account, we keep your app data for [30] days so you can export it, then delete it permanently. Uploaded bank statements and reconciliation files are deleted 90 days after delivery unless you ask us to delete them sooner or to keep them longer.'],
