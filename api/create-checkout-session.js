@@ -16,7 +16,8 @@ pro: { amount: 39900, label: 'Pro' },
 export default async function handler(req, res) {
 if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
-const { studioId, tier, ownerEmail, addon } = req.body || {};
+const { studioId, tier, ownerEmail, addon, addonPeriod } = req.body || {};
+const period = addonPeriod === 'quarter' ? 'quarter' : 'month';
 
 if (!studioId || !tier || !TIER_PRICES[tier]) {
 return res.status(400).json({ error: 'Missing or invalid studioId/tier' });
@@ -34,6 +35,7 @@ quantity: 1,
 const base = {
 client_reference_id: studioId,
 customer_email: ownerEmail || undefined,
+adaptive_pricing: { enabled: false }, // AUD only, no currency switch at checkout
 metadata: { studioId, tier, addon: wantsAddon ? '1' : '' },
 success_url: `${origin}/login?checkout=success`,
 cancel_url: `${origin}/login?checkout=cancelled`,
@@ -44,15 +46,13 @@ const session = await stripe.checkout.sessions.create({ ...base, mode: 'payment'
 return res.status(200).json({ url: session.url });
 }
 
-// With the add-on: one checkout, plan paid once + $150/month add-on with $40 off for 12 months ($110).
-const { priceId, productId } = await addonPrice();
-await addonCoupon(productId);
+// With bookkeeping: one checkout, plan paid once + recurring bookkeeping (A$110 a month, or A$300 every 3 months).
+const priceId = await addonPrice(period);
 const session = await stripe.checkout.sessions.create({
 ...base,
 mode: 'subscription',
 line_items: [planLine, { price: priceId, quantity: 1 }],
-discounts: [{ coupon: ADDON_COUPON_ID }],
-subscription_data: { metadata: { studioId, tier, addon: '1' } },
+subscription_data: { metadata: { studioId, tier, addon: '1', period } },
 });
 return res.status(200).json({ url: session.url });
 } catch (e) {
@@ -61,24 +61,21 @@ return res.status(500).json({ error: 'Failed to start checkout' });
 }
 }
 
-// The add-on price and the 12-month discount are created in Stripe the first time they are needed.
-const ADDON_LOOKUP = 'naildesk_recon_150_month';
-const ADDON_COUPON_ID = 'naildesk-recon-40-off-12m';
+// Bookkeeping is a recurring Stripe subscription: A$110 every month, or A$300 every 3 months.
+// The Stripe prices are created the first time they are needed (looked up by key after that).
+const BOOKKEEPING = {
+  month: { lookup: 'naildesk_bookkeeping_110_month', amount: 11000, every: 1, label: 'monthly' },
+  quarter: { lookup: 'naildesk_bookkeeping_300_quarter', amount: 30000, every: 3, label: 'quarterly' },
+};
 
-async function addonPrice() {
-const found = await stripe.prices.list({ lookup_keys: [ADDON_LOOKUP], limit: 1 });
-if (found.data[0]) return { priceId: found.data[0].id, productId: found.data[0].product };
-const product = await stripe.products.create({ name: 'NailDesk monthly bank reconciliation' });
-const price = await stripe.prices.create({
-product: product.id, currency: 'aud', unit_amount: 15000, recurring: { interval: 'month' }, lookup_key: ADDON_LOOKUP,
-});
-return { priceId: price.id, productId: product.id };
-}
-
-async function addonCoupon(productId) {
-try { await stripe.coupons.retrieve(ADDON_COUPON_ID); return; } catch (e) { /* create it below */ }
-await stripe.coupons.create({
-id: ADDON_COUPON_ID, name: 'Reconciliation: first 12 months', amount_off: 4000, currency: 'aud',
-duration: 'repeating', duration_in_months: 12, applies_to: { products: [productId] },
-});
+async function addonPrice(period) {
+  const b = BOOKKEEPING[period] || BOOKKEEPING.month;
+  const found = await stripe.prices.list({ lookup_keys: [b.lookup], limit: 1 });
+  if (found.data[0]) return found.data[0].id;
+  const product = await stripe.products.create({ name: `NailDesk bookkeeping (${b.label})` });
+  const price = await stripe.prices.create({
+    product: product.id, currency: 'aud', unit_amount: b.amount,
+    recurring: { interval: 'month', interval_count: b.every }, lookup_key: b.lookup,
+  });
+  return price.id;
 }

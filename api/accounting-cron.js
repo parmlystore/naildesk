@@ -2,7 +2,6 @@
 // "Authorization: Bearer $CRON_SECRET" (set CRON_SECRET in Vercel).
 //  1st of month: create last month's period, post an inbox message, send reminder email.
 //  8th: one gentle nudge if the statement is still missing.
-//  30 and 7 days before the A$110 discount ends: service email (not marketing).
 //  After 'delete_after': remove uploaded files from storage.
 import { db, esc, sydneyToday, monthName, addDays, claim, sendEmail, wrap, APP_URL } from './_lib.js';
 
@@ -45,17 +44,6 @@ export default async function handler(req, res) {
           await sendEmail(s.owner_email, `Reminder: ${label} statement`, wrap('Still waiting for your statement',
             `<p>Hi ${esc(s.name)},</p><p>We haven't received your ${esc(label)} statement yet. Upload it in the <strong>Accounting</strong> tab when you can.</p><p><a href="${APP_URL}">${APP_URL}</a></p>`));
           log.nudges++;
-        }
-      }
-
-      const end = s.accounting_discount_ends;
-      if (end) {
-        for (const n of [30, 7]) {
-          if (addDays(today, n) === end && await claim(s.id, `discount_${n}d`, end)) {
-            await sendEmail(s.owner_email, `Your A$110 reconciliation price ends in ${n} days`, wrap('Your discount is ending',
-              `<p>Hi ${esc(s.name)},</p><p>Your NailDesk reconciliation price of A$110 a month ends on ${esc(end)}. After that the standard price of A$150 a month applies.</p><p>Questions? Reply to this email.</p>`));
-            log.discount++;
-          }
         }
       }
     } catch (e) { log.errors.push(`${s.id}: ${e.message}`); }
