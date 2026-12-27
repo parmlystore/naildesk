@@ -307,7 +307,7 @@ export function Accounting({ studio, onOpen }) {
         {studio.accounting_paid_until ? (
           <>
             <p style={{ margin: '0 0 2px' }}>Paid for: <strong>{paidForLabel(studio.accounting_paid_until, studio.accounting_plan)}</strong></p>
-            <p style={{ margin: 0 }}>Next bill: <strong>{fmtDay(studio.accounting_paid_until)}</strong>, for <strong>{nextBillLabel(studio.accounting_paid_until, studio.accounting_plan)}</strong>. It renews until you cancel.</p>
+            <p style={{ margin: 0 }}>Next bill: <strong>{fmtDay(studio.accounting_paid_until)}</strong>, for <strong>{nextBillLabel(studio.accounting_paid_until, studio.accounting_plan)}</strong>.</p>
             <p className="sub" style={{ margin: '6px 0 0' }}>To cancel, send us a message below before that date.</p>
           </>
         ) : <p className="sub" style={{ margin: 0 }}>Free access, switched on by us. No bill will be charged.</p>}
