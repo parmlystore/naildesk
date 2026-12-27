@@ -8,8 +8,8 @@ import { Accounting, AccountingBox, AdminConsole, AgreeModal, ADMIN_EMAIL } from
 
 const NAV = [
 { key: 'overview', label: 'Dashboard' },
-{ key: 'bookings', label: 'Bookings' },
-{ key: 'bookingsettings', label: 'Booking Settings' },
+{ key: 'bookings', label: 'Appointments' },
+{ key: 'bookingsettings', label: 'Appointment settings' },
 { key: 'clients', label: 'Clients' },
 { key: 'reminders', label: 'Reminders' },
 { key: 'finance', label: 'Income & Expenses' },
@@ -324,7 +324,7 @@ return (
 {recent.map((a, i) => (
 <div className="row" key={i}><span>{a.service_name}, {a.appointment_date} {a.appointment_time}</span><span>booked</span></div>
 ))}
-{recent.length === 0 && <div className="row"><span>No bookings yet</span><span></span></div>}
+{recent.length === 0 && <div className="row"><span>No appointments yet</span><span></span></div>}
 </div>
 </>
 );
@@ -496,7 +496,7 @@ load();
 return (
 <>
 <div className="page-head" style={{display:'flex', justifyContent:'space-between', alignItems:'flex-start'}}>
-<div><span className="eyebrow">Bookings</span><h1>Appointments</h1></div>
+<div><span className="eyebrow">Appointments</span><h1>Appointments</h1></div>
 <div style={{display:'flex', gap:10, alignItems:'flex-start', flexWrap:'wrap', justifyContent:'flex-end'}}>
 <button className="btn btn-outline" style={{padding:'14px 22px', fontSize:16}} onClick={() => { setShowAddAppt(true); setShowAddEvent(false); }}>+ Manual</button>
 <button className="btn btn-outline" style={{padding:'14px 22px', fontSize:16}} onClick={() => { setShowAddEvent(true); setShowAddAppt(false); }}>+ Add event</button>
@@ -556,7 +556,7 @@ return (
 {rows.map(r => (
 <tr key={r.id}><td>{r.appointment_date}</td><td>{String(r.appointment_time).slice(0, 5)}</td><td>{r.service_name}</td><td><div style={{fontWeight:600}}>{r.client_name}</div><div style={{fontSize:14, color:'var(--ink-soft)', lineHeight:1.5}}>{r.client_phone ? <div>{r.client_phone}</div> : null}{r.client_email ? <div style={{wordBreak:'break-all'}}>{r.client_email}</div> : null}{!r.client_phone && !r.client_email ? <div>No contact details</div> : null}<div style={{fontSize:12}}>Ref {r.reference}</div></div></td><td>${Number(r.price).toFixed(0)}</td><td>{r.status !== 'cancelled' && <button className="btn btn-outline btn-sm" onClick={async () => { await supabase.from('appointments').update({ deposit_paid: !r.deposit_paid }).eq('id', r.id); load(); }}>{r.deposit_paid ? 'Paid' : 'Mark paid'}</button>}</td><td>{r.status}</td></tr>
 ))}
-{rows.length === 0 && <tr><td colSpan={6}>No bookings yet.</td></tr>}
+{rows.length === 0 && <tr><td colSpan={6}>No appointments yet.</td></tr>}
 </tbody>
 </table>}
 </>
@@ -632,7 +632,7 @@ const currentSlot = settings.slot_length_mins || 30;
 
 return (
 <>
-<div className="page-head"><span className="eyebrow">Booking Settings</span><h1>Booking settings</h1></div>
+<div className="page-head"><span className="eyebrow">Appointment settings</span><h1>Appointment settings</h1></div>
 
 <div className="settings-card">
 <div className="settings-card-head">Time slot length</div>
@@ -907,7 +907,7 @@ return (
 <div className="field" style={{margin:0, width:120}}><label>Price (AUD)</label><input type="number" placeholder="65" value={price} onChange={e => setPrice(e.target.value)} /></div>
 <button className="btn btn-solid" style={{padding:'12px 24px'}} onClick={addService}>Add service</button>
 </div>
-<p className="sub" style={{margin:'4px 0 16px'}}>Deposits are set once for your whole studio in Booking settings.</p>
+<p className="sub" style={{margin:'4px 0 16px'}}>Deposits are set once for your whole studio in Appointment settings.</p>
 <div className="price-sheet">
 <h2 style={{fontFamily:'var(--fd)', fontWeight:600, marginBottom:20}}>{studio.name}</h2>
 <div className="price-row price-head"><div>Service</div><div>Price (AUD)</div></div>
