@@ -336,12 +336,15 @@ return (
 <>
 <div className="page-head" style={{display:'flex', justifyContent:'space-between', alignItems:'flex-start'}}>
 <div><span className="eyebrow">Bookings</span><h1>Appointments</h1></div>
-<div style={{display:'flex', gap:10}}>
-<button className="btn btn-outline" onClick={() => setShowAddAppt(true)}>+ Manual</button>
+<div style={{display:'flex', gap:10, alignItems:'flex-start', flexWrap:'wrap', justifyContent:'flex-end'}}>
+<button className="btn btn-outline" style={{padding:'14px 22px', fontSize:16}} onClick={() => setShowAddAppt(true)}>+ Manual</button>
 {studio.tier === 'basic' ? (
 <span className="sub" style={{fontSize: '0.92rem'}}>Online booking is on the Pro plan.</span>
 ) : (
-<button className="btn btn-outline" onClick={() => { navigator.clipboard.writeText(`https://app.naildesk.shop/book/${studio.booking_slug}`); setLinkCopied(true); setTimeout(() => setLinkCopied(false), 2000); }}>{linkCopied ? 'Copied' : 'Copy booking link'}</button>
+<div style={{display:'flex', flexDirection:'column', alignItems:'center', maxWidth:260}}>
+<button className="btn btn-solid" style={{padding:'14px 26px', fontSize:17, fontWeight:600, width:'100%', boxShadow:'0 4px 14px rgba(168,134,63,.45)', background: linkCopied ? 'var(--green)' : undefined}} onClick={() => { navigator.clipboard.writeText(`https://app.naildesk.shop/book/${studio.booking_slug}`); setLinkCopied(true); setTimeout(() => setLinkCopied(false), 2000); }}>{linkCopied ? '✓ Copied' : 'Copy booking link'}</button>
+<span style={{fontSize:13, color:'var(--ink-soft)', marginTop:7, textAlign:'center', lineHeight:1.4}}>Send this to your clients, or put it in your social media profile.</span>
+</div>
 )}
 </div>
 </div>
