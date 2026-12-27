@@ -112,7 +112,7 @@ export const mockSupabase = {
   auth: {
     getSession: async () => ({ data: { session: { user: { email: 'demo@naildesk.shop' }, access_token: 'demo' } } }),
     onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
-    signOut: async () => { window.location.href = 'https://naildesk.shop'; return { error: null }; },
+    signOut: async () => { window.location.href = 'https://naildesk.shop/#pricing'; return { error: null }; },
     updateUser: async () => ({ data: null, error: null }),
     signInWithPassword: async () => ({ error: { message: 'This is a demo. Get your own studio at naildesk.shop.' } }),
     signUp: async () => ({ error: { message: 'This is a demo. Get your own studio at naildesk.shop.' } }),

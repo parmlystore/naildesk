@@ -6,6 +6,7 @@ import { Subscription } from './Subscription.jsx';
 import { AccountantPack } from './AccountantPack.jsx';
 import { billingPreview } from './bookkeepingPeriod.js';
 import { THEMES, applyTheme } from './themes.js';
+import { Help } from './Help.jsx';
 import { Accounting, AccountingBox, AdminConsole, AgreeModal, ADMIN_EMAIL } from './Accounting.jsx';
 
 const NAV = [
@@ -20,6 +21,7 @@ const NAV = [
 { key: 'stock', label: 'Stock' },
 { key: 'accounting', label: 'Bookkeeping' },
 { key: 'subscription', label: 'Subscription' },
+{ key: 'help', label: 'Help' },
 { key: 'support', label: 'Support' },
 { key: 'settings', label: 'Settings' },
 ];
@@ -86,6 +88,7 @@ return (
 {page === 'stock' && <Stock studio={studio} />}
 {page === 'accounting' && <Accounting studio={studio} onOpen={setPage} />}
 {page === 'subscription' && <Subscription studio={studio} />}
+{page === 'help' && <Help />}
 {page === 'support' && <Support studio={studio} session={session} />}
 {page === 'settings' && <StudioSettings studio={studio} onSaved={setStudio} />}
 </div>
@@ -457,6 +460,11 @@ return (
 
 function Bookings({ studio }) {
 const [rows, setRows] = useState([]);
+const [completing, setCompleting] = useState(null);
+const [cMethod, setCMethod] = useState('Cash');
+const [cOther, setCOther] = useState('');
+const [cLast4, setCLast4] = useState('');
+const [cErr, setCErr] = useState('');
 const [services, setServices] = useState([]);
 const [linkCopied, setLinkCopied] = useState(false);
 const [showAddAppt, setShowAddAppt] = useState(false);
@@ -476,6 +484,20 @@ const [evStart, setEvStart] = useState('');
 const [evEnd, setEvEnd] = useState('');
 const [evNotes, setEvNotes] = useState('');
 
+async function completeAppt() {
+const r = completing; if (!r) return;
+setCErr('');
+const finalMethod = cMethod === 'Other' && cOther.trim() ? cOther.trim() : cMethod;
+const needs4 = cMethod === 'Card' || cMethod === 'Bank transfer';
+const { data: had } = await supabase.from('income').select('id').eq('appointment_id', r.id).limit(1);
+if (!had || had.length === 0) {
+const { error } = await supabase.from('income').insert({ studio_id: studio.id, appointment_id: r.id, date: r.appointment_date, type: r.service_name + (r.client_name ? ' - ' + r.client_name : ''), amount: Number(r.price), method: finalMethod, last4: needs4 && cLast4 ? cLast4 : null });
+if (error) { setCErr('Could not record the income. Please try again.'); return; }
+}
+await supabase.from('appointments').update({ status: 'completed' }).eq('id', r.id);
+setCompleting(null); setCMethod('Cash'); setCOther(''); setCLast4('');
+load();
+}
 async function load() {
 const [{ data: appts }, { data: svc }, { data: evs }] = await Promise.all([
 supabase.from('appointments').select('*').eq('studio_id', studio.id).order('appointment_date', { ascending: false }).order('appointment_time'),
@@ -579,13 +601,28 @@ return (
 </div>
 <CalendarView rows={rows} events={events} mode={view} onDeleteEvent={deleteEvent} />
 <h3 className="acc-h" style={{marginTop:28}}>All appointments</h3>
+{completing && (
+<div className="settings-card" style={{marginBottom:16, border:'2px solid var(--pink-dark)'}}>
+<h3 style={{marginTop:0}}>Mark complete: {completing.service_name}, {completing.client_name}</h3>
+<p style={{color:'var(--ink-soft)', marginTop:0}}>This adds ${Number(completing.price).toFixed(0)} to Income, dated {completing.appointment_date}. The full price is recorded, deposit included.</p>
+<div className="field"><label>How did they pay?</label>
+<select value={cMethod} onChange={e => setCMethod(e.target.value)}><option>Cash</option><option>Bank transfer</option><option>Card</option><option>Petty cash</option><option>Other</option></select></div>
+{cMethod === 'Other' && <div className="field"><label>Payment method</label><input type="text" maxLength={40} value={cOther} onChange={e => setCOther(e.target.value)} /></div>}
+{(cMethod === 'Card' || cMethod === 'Bank transfer') && <div className="field"><label>Last 4 digits (optional)</label><input inputMode="numeric" maxLength={4} value={cLast4} onChange={e => setCLast4(e.target.value.replace(/\D/g, ''))} style={{maxWidth:140}} /></div>}
+{cErr && <div className="error-msg">{cErr}</div>}
+<div style={{display:'flex', gap:10, justifyContent:'flex-end'}}>
+<button className="btn btn-outline" onClick={() => setCompleting(null)}>Cancel</button>
+<button className="btn btn-solid" onClick={completeAppt}>Complete and record income</button>
+</div>
+</div>
+)}
 <table>
 <thead><tr><th>Date</th><th>Time</th><th>Service</th><th>Client</th><th>Price</th><th>Deposit</th><th>Status</th></tr></thead>
 <tbody>
 {rows.map(r => (
-<tr key={r.id}><td>{r.appointment_date}</td><td>{String(r.appointment_time).slice(0, 5)}</td><td>{r.service_name}</td><td><div style={{fontWeight:600}}>{r.client_name}</div><div style={{fontSize:14, color:'var(--ink-soft)', lineHeight:1.5}}>{r.client_phone ? <div>{r.client_phone}</div> : null}{r.client_email ? <div style={{wordBreak:'break-all'}}>{r.client_email}</div> : null}{!r.client_phone && !r.client_email ? <div>No contact details</div> : null}<div style={{fontSize:12}}>Ref {r.reference}</div></div></td><td>${Number(r.price).toFixed(0)}</td><td>{r.status !== 'cancelled' && <button className="btn btn-outline btn-sm" onClick={async () => { await supabase.from('appointments').update({ deposit_paid: !r.deposit_paid }).eq('id', r.id); load(); }}>{r.deposit_paid ? 'Paid' : 'Mark paid'}</button>}</td><td>{r.status}</td></tr>
+<tr key={r.id}><td>{r.appointment_date}</td><td>{String(r.appointment_time).slice(0, 5)}</td><td>{r.service_name}</td><td><div style={{fontWeight:600}}>{r.client_name}</div><div style={{fontSize:14, color:'var(--ink-soft)', lineHeight:1.5}}>{r.client_phone ? <div>{r.client_phone}</div> : null}{r.client_email ? <div style={{wordBreak:'break-all'}}>{r.client_email}</div> : null}{!r.client_phone && !r.client_email ? <div>No contact details</div> : null}<div style={{fontSize:12}}>Ref {r.reference}</div></div></td><td>${Number(r.price).toFixed(0)}</td><td>{r.status !== 'cancelled' && <button className="btn btn-outline btn-sm" onClick={async () => { await supabase.from('appointments').update({ deposit_paid: !r.deposit_paid }).eq('id', r.id); load(); }}>{r.deposit_paid ? 'Paid' : 'Mark paid'}</button>}</td><td>{r.status === 'confirmed' && r.appointment_date <= new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' }) ? <button className="btn btn-outline btn-sm" onClick={() => { setCompleting(r); setCErr(''); }}>Mark complete</button> : r.status === 'confirmed' ? 'upcoming' : r.status}</td></tr>
 ))}
-{rows.length === 0 && <tr><td colSpan={6}>No appointments yet.</td></tr>}
+{rows.length === 0 && <tr><td colSpan={7}>No appointments yet.</td></tr>}
 </tbody>
 </table>
 </>
@@ -898,7 +935,7 @@ return (
 <input type="date" aria-label="Date" value={date} onChange={e => setDate(e.target.value)} />
 <input type="text" placeholder="Description, e.g. Rent" value={desc} onChange={e => setDesc(e.target.value)} />
 <select aria-label="Payment method" value={method} onChange={e => setMethod(e.target.value)}>
-<option>Cash</option><option>Bank transfer</option><option>Card</option><option>Other</option>
+<option>Cash</option><option>Bank transfer</option><option>Card</option><option>Petty cash</option><option>Other</option>
 </select>
 {method === 'Other' && <input type="text" maxLength={40} placeholder="Type the payment method" value={otherMethod} onChange={e => setOtherMethod(e.target.value)} style={{maxWidth:200}} />}
 {needs4 && <input type="text" inputMode="numeric" maxLength={4} placeholder={method === 'Card' ? 'Card last 4 digits' : 'Account last 4 digits'} value={last4} onChange={e => setLast4(e.target.value.replace(/\D/g, '').slice(0, 4))} style={{maxWidth:170}} />}

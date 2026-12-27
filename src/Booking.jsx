@@ -106,7 +106,19 @@ const { data } = await supabase.from('appointments')
 .eq('studio_id', studio.id)
 .eq('appointment_date', dateStr)
 .neq('status', 'cancelled');
-setTakenSlots((data || []).map(r => r.appointment_time.slice(0, 5)));
+const taken = (data || []).map(r => r.appointment_time.slice(0, 5));
+// Events the studio added to its own calendar (supplier visit, day off...) also hold the time.
+const { data: evs } = await supabase.rpc('public_blocked_events', { p_studio: studio.id, p_date: dateStr });
+const len = Number(settings?.slot_length_mins) || 30;
+const toM = t => { const [h, m] = String(t).split(':'); return Number(h) * 60 + Number(m || 0); };
+(evs || []).forEach(ev => {
+  DAILY_SLOTS.forEach(t => {
+    if (!ev.start_time) { taken.push(t); return; }
+    const st = toM(t), en = st + len, es = toM(ev.start_time), ee = ev.end_time ? toM(ev.end_time) : es + 60;
+    if (st < ee && en > es) taken.push(t);
+  });
+});
+setTakenSlots(taken);
 setSlot(null);
 })();
 }, [studio, dateIdx]);

@@ -35,7 +35,7 @@ export function makeSeed() {
     return {
       id: 'a' + i, studio_id: SID, service_id: s.id, reference: 'ND-DEMO' + String(i + 1).padStart(2, '0'),
       appointment_date: shift(d), appointment_time: t + ':00', duration_mins: s.duration_mins, price: s.price, service_name: s.name,
-      client_name: p[0], client_phone: p[1], client_email: p[2], source: i % 3 === 0 ? 'manual' : 'online', status: 'confirmed',
+      client_name: p[0], client_phone: p[1], client_email: p[2], source: i % 3 === 0 ? 'manual' : 'online', status: d < -1 ? 'completed' : 'confirmed',
       deposit_paid: paid, created_at: iso(d - 5),
     };
   });
