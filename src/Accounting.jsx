@@ -206,7 +206,8 @@ export function Accounting({ studio, onOpen }) {
     setPeriods(p || []);
     setFiles(f || []);
     setMessages(m || []);
-    supabase.rpc('mark_accounting_read');
+    const { error: rerr } = await supabase.rpc('mark_accounting_read');
+    if (rerr) console.error('mark_accounting_read', rerr.message);
   }
   useEffect(() => { if (studio.accounting_addon) load(); }, [studio]);
 
