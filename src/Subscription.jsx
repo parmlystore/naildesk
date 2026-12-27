@@ -5,6 +5,7 @@ const fmt = d => d.toLocaleDateString('en-AU', { day: 'numeric', month: 'long', 
 
 export function Subscription({ studio }) {
   const [busy, setBusy] = useState(false);
+  const [period, setPeriod] = useState('month');
   const [error, setError] = useState('');
 
   const plan = PLAN_LABEL[studio.tier] || 'NailDesk';
@@ -18,7 +19,7 @@ export function Subscription({ studio }) {
     try {
       const res = await fetch('/api/create-checkout-session', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ studioId: studio.id, addonOnly: true, ownerEmail: studio.owner_email }),
+        body: JSON.stringify({ studioId: studio.id, addonOnly: true, addonPeriod: period, ownerEmail: studio.owner_email }),
       });
       const data = await res.json();
       if (!res.ok || !data.url) throw new Error('x');
@@ -45,15 +46,19 @@ export function Subscription({ studio }) {
       </div>
 
       <div className="settings-card">
-        <div className="settings-card-head">Monthly bookkeeping</div>
+        <div className="settings-card-head">Bookkeeping by a qualified CPA</div>
         {studio.accounting_addon ? (
           <p style={{ margin: 0 }}>Switched on. Upload your statements in the Accounting tab.</p>
         ) : (
           <>
-            <p style={{ margin: '0 0 6px' }}>We match your bank statements to your records each month.</p>
+            <p style={{ margin: '0 0 6px' }}>A CPA matches your bank statements to your records, so everything is ready for your accountant.</p>
             <p style={{ color: 'var(--ink-soft)', fontSize: 13, margin: '0 0 14px' }}>
-              $110 a month for your first 12 months, then $150. Up to 2 statements and 300 transactions a month, then $0.50 each extra.
+              $110 a month, or $300 every 3 months. Renews until you cancel. Up to 2 statements and 300 transactions a month, then $0.50 each extra.
               Done within 5 business days of a complete statement. Bookkeeping only. We do not give tax, GST or BAS advice.
+            </p>
+            <p style={{ margin: '0 0 14px', fontSize: 14 }}>
+              <label style={{ marginRight: 18 }}><input type="radio" name="bk" checked={period === 'month'} onChange={() => setPeriod('month')} /> $110 a month</label>
+              <label><input type="radio" name="bk" checked={period === 'quarter'} onChange={() => setPeriod('quarter')} /> $300 a quarter</label>
             </p>
             {error && <div className="error-msg">{error}</div>}
             <button className="btn btn-solid" onClick={addBookkeeping} disabled={busy}>{busy ? 'Opening payment page…' : 'Add bookkeeping'}</button>

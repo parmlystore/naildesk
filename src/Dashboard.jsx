@@ -134,6 +134,7 @@ const t = (() => { try { return localStorage.getItem('nd_plan'); } catch (e) { r
 return ['basic', 'pro'].includes(t) ? t : (studio.tier || 'pro');
 });
 const [addon, setAddon] = useState(() => { try { return localStorage.getItem('nd_addon') === '1'; } catch (e) { return false; } });
+const [period, setPeriod] = useState('month');
 const [redirecting, setRedirecting] = useState(false);
 const [error, setError] = useState('');
 const [confirming, setConfirming] = useState(checkoutStatus === 'success');
@@ -163,7 +164,7 @@ try {
 const res = await fetch('/api/create-checkout-session', {
 method: 'POST',
 headers: { 'Content-Type': 'application/json' },
-body: JSON.stringify({ studioId: studio.id, tier: selectedTier, ownerEmail: studio.owner_email, addon }),
+body: JSON.stringify({ studioId: studio.id, tier: selectedTier, ownerEmail: studio.owner_email, addon, addonPeriod: period }),
 });
 const data = await res.json();
 if (!res.ok || !data.url) {
@@ -211,13 +212,17 @@ borderRadius:6, padding:16, cursor:'pointer', background: selectedTier === p.key
 <label style={{display:'flex', gap:12, alignItems:'flex-start', border:'1px solid var(--border)', borderRadius:6, padding:16, marginBottom:24, cursor:'pointer', background: addon ? 'var(--pink-light)' : 'transparent'}}>
 <input type="checkbox" checked={addon} onChange={e => setAddon(e.target.checked)} style={{marginTop:4}} />
 <span>
-<strong>Add monthly bank reconciliation: $110 a month</strong>
-<span style={{display:'block', fontSize:'0.8rem', color:'var(--ink-soft)', lineHeight:1.5, marginTop:4}}>$110 a month for your first 12 months, then $150. Up to 2 statements and 300 transactions a month, then $0.50 each extra. Cancel before your next billing date. Bookkeeping only.</span>
+<strong>Add bookkeeping by a qualified CPA: $110 a month</strong>
+<span style={{display:'block', fontSize:'0.8rem', color:'var(--ink-soft)', lineHeight:1.5, marginTop:4}}>$110 every month, or $300 every 3 months. Up to 2 statements and 300 transactions a month, then $0.50 each extra. Cancel before your next billing date. Bookkeeping only. No tax or BAS advice.</span>
+{addon && (<span style={{display:'block', marginTop:8, fontSize:'0.85rem'}} onClick={e => e.stopPropagation()}>
+<label style={{marginRight:16}}><input type="radio" name="bk-period" checked={period === 'month'} onChange={() => setPeriod('month')} /> $110 a month</label>
+<label><input type="radio" name="bk-period" checked={period === 'quarter'} onChange={() => setPeriod('quarter')} /> $300 a quarter</label>
+</span>)}
 </span>
 </label>
 {error && <div className="error-msg">{error}</div>}
 <button className="btn btn-solid" style={{width:'100%', justifyContent:'center'}} onClick={() => setShowAgree(true)} disabled={redirecting}>
-{redirecting ? 'Redirecting to payment…' : `Continue to payment: ${PLANS.find(p => p.key === selectedTier)?.price}${addon ? ' + $110 a month' : ''}`}
+{redirecting ? 'Redirecting to payment…' : `Continue to payment: ${PLANS.find(p => p.key === selectedTier)?.price}${addon ? (period === 'quarter' ? ' + $300 a quarter' : ' + $110 a month') : ''}`}
 </button>
 <div style={{textAlign:'center', marginTop:16}}>
 <span className="nav-item logout-item" style={{display:'inline', cursor:'pointer'}} onClick={() => supabase.auth.signOut()}>Sign out</span>

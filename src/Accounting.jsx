@@ -404,10 +404,8 @@ export function AdminConsole() {
   async function toggleAddon(s) {
     setError('');
     const turningOn = !s.accounting_addon;
-    const start = s.paid_at ? new Date(s.paid_at) : new Date();
-    const ends = new Date(start); ends.setFullYear(ends.getFullYear() + 1);
     const { error: e } = await supabase.from('studios').update(
-      turningOn ? { accounting_addon: true, accounting_discount_ends: ends.toISOString().slice(0, 10) }
+      turningOn ? { accounting_addon: true }
                 : { accounting_addon: false }
     ).eq('id', s.id);
     if (e) setError(e.message);
