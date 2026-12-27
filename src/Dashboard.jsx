@@ -390,6 +390,7 @@ const [bankName, setBankName] = useState('');
 const [bankBsb, setBankBsb] = useState('');
 const [bankAccount, setBankAccount] = useState('');
 const [customMessage, setCustomMessage] = useState('');
+const [saved, setSaved] = useState(false);
 
 async function load() {
 const { data: bs } = await supabase.from('booking_settings').select('*').eq('studio_id', studio.id).maybeSingle();
@@ -408,14 +409,15 @@ async function save(patch) {
 await supabase.from('booking_settings').upsert({ studio_id: studio.id, ...patch }, { onConflict: 'studio_id' });
 load();
 }
-function saveDepositFields() {
-save({
+async function saveDepositFields(showTick) {
+await save({
 deposit_amount: depositAmt === '' ? 0 : Number(depositAmt),
 bank_account_name: bankName || null,
 bank_bsb: bankBsb || null,
 bank_account_number: bankAccount || null,
 custom_message: customMessage || null,
 });
+if (showTick === true) { setSaved(true); setTimeout(() => setSaved(false), 2500); }
 }
 function toggleDeposit() {
 const next = !settings.require_deposit;
@@ -513,13 +515,17 @@ Request a deposit
 </label>
 {depositOn && (
 <div>
-<div className="field"><label>Deposit amount ($)</label><input type="number" value={depositAmt} onChange={e => setDepositAmt(e.target.value)} onBlur={saveDepositFields} /></div>
-<div className="field"><label>Account name</label><input value={bankName} onChange={e => setBankName(e.target.value)} onBlur={saveDepositFields} /></div>
+<div className="field"><label>Deposit amount ($)</label><input type="number" value={depositAmt} onChange={e => setDepositAmt(e.target.value)} onBlur={() => saveDepositFields()} /></div>
+<div className="field"><label>Account name</label><input value={bankName} onChange={e => setBankName(e.target.value)} onBlur={() => saveDepositFields()} /></div>
 <div className="two-col">
-<div className="field"><label>BSB</label><input value={bankBsb} onChange={e => setBankBsb(e.target.value)} onBlur={saveDepositFields} /></div>
-<div className="field"><label>Account No.</label><input value={bankAccount} onChange={e => setBankAccount(e.target.value)} onBlur={saveDepositFields} /></div>
+<div className="field"><label>BSB</label><input value={bankBsb} onChange={e => setBankBsb(e.target.value)} onBlur={() => saveDepositFields()} /></div>
+<div className="field"><label>Account No.</label><input value={bankAccount} onChange={e => setBankAccount(e.target.value)} onBlur={() => saveDepositFields()} /></div>
 </div>
-<div className="field"><label>Custom message</label><textarea rows="2" value={customMessage} onChange={e => setCustomMessage(e.target.value)} onBlur={saveDepositFields} /></div>
+<div className="field"><label>Custom message</label><textarea rows="2" value={customMessage} onChange={e => setCustomMessage(e.target.value)} onBlur={() => saveDepositFields()} /></div>
+<div style={{display:'flex', alignItems:'center', gap:14, marginTop:6}}>
+<button type="button" className="btn btn-solid" style={{padding:'12px 24px', fontSize:16}} onClick={() => saveDepositFields(true)}>Save details</button>
+{saved && <span style={{color:'var(--green)', fontWeight:600}}>✓ Saved</span>}
+</div>
 </div>
 )}
 </div>
