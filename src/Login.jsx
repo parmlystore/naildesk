@@ -23,9 +23,9 @@ if (mode === 'signin') {
 const { error } = await supabase.auth.signInWithPassword({ email, password });
 if (error) setError(error.message);
 } else if (mode === 'signup') {
-const { error } = await supabase.auth.signUp({ email, password });
+const { error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin + '/login' } });
 if (error) setError(error.message);
-else setError('Check your email to confirm your account, then sign in.');
+else setError('Check your email and click the link to confirm. You will come straight back here.');
 }
 setLoading(false);
 }
