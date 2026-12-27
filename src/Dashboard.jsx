@@ -3,6 +3,7 @@ import { supabase } from './supabaseClient.js';
 import { policyOf, policyLines } from './policy.js';
 import { Reminders } from './Reminders.jsx';
 import { Subscription } from './Subscription.jsx';
+import { AccountantPack } from './AccountantPack.jsx';
 import { Accounting, AccountingBox, AdminConsole, AgreeModal, ADMIN_EMAIL } from './Accounting.jsx';
 
 const NAV = [
@@ -15,7 +16,7 @@ const NAV = [
 { key: 'pricelist', label: 'Price list' },
 { key: 'todo', label: 'To-do' },
 { key: 'stock', label: 'Stock' },
-{ key: 'accounting', label: 'Accounting' },
+{ key: 'accounting', label: 'Bookkeeping' },
 { key: 'subscription', label: 'Subscription' },
 { key: 'support', label: 'Support' },
 { key: 'settings', label: 'Settings' },
@@ -80,7 +81,7 @@ return (
 {page === 'pricelist' && <PriceList studio={studio} />}
 {page === 'todo' && <Todo studio={studio} />}
 {page === 'stock' && <Stock studio={studio} />}
-{page === 'accounting' && <Accounting studio={studio} />}
+{page === 'accounting' && <Accounting studio={studio} onOpen={setPage} />}
 {page === 'subscription' && <Subscription studio={studio} />}
 {page === 'support' && <Support studio={studio} session={session} />}
 {page === 'settings' && <StudioSettings studio={studio} onSaved={setStudio} />}
@@ -709,7 +710,8 @@ return (
 <>
 <div className="page-head"><span className="eyebrow">Income &amp; Expenses</span><h1>Income and expenses</h1></div>
 <p className="sub" style={{margin:'-4px 0 16px'}}>NailDesk is not a bookkeeping or accounting system. It keeps simple records for you and your accountant. You still need an accountant for your books, GST, BAS and tax.</p>
-<button type="button" className="btn btn-outline btn-sm" style={{margin:"0 0 18px"}} onClick={() => onOpen && onOpen('subscription')}>Get help with your books</button>
+<AccountantPack studio={studio} />
+<button type="button" className="btn btn-outline btn-sm" style={{margin:"0 0 18px"}} onClick={() => onOpen && onOpen('accounting')}>Get help with your books</button>
 <div className="inline-form">
 <select value={type} onChange={e => setType(e.target.value)}>
 <option value="income">Income</option>

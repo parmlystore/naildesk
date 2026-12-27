@@ -1,10 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from './supabaseClient.js';
-import { AccountantPack } from './AccountantPack.jsx';
 import { TERMS_VERSION, AGREE_LABEL, MARKETING_LABEL, LEGAL_SECTIONS } from './legalText.js';
 
 export const ADMIN_EMAIL = 'account@ollieconsult.com';
-const ADD_ON_MAILTO = 'mailto:account@ollieconsult.com?subject=NailDesk%20reconciliation%20add-on';
 const MAX_BYTES = 10 * 1024 * 1024;
 const OK_EXT = ['csv', 'pdf'];
 
@@ -18,6 +16,16 @@ const STATUS = {
 function monthLabel(iso) {
   const [y, m] = iso.split('-').map(Number);
   return new Date(y, m - 1, 1).toLocaleDateString('en-AU', { month: 'long', year: 'numeric' });
+}
+
+const fmtDay = iso => new Date(iso).toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' });
+// Which month(s) the last payment covers, from the date it is paid until.
+function coverLabel(untilIso, plan) {
+  const end = new Date(untilIso);
+  end.setDate(end.getDate() - 1);
+  const start = new Date(end.getFullYear(), end.getMonth() - (plan === 'quarter' ? 2 : 0), 1);
+  const f = d => d.toLocaleDateString('en-AU', { month: 'long', year: 'numeric' });
+  return plan === 'quarter' ? `${f(start)} to ${f(end)}` : f(end);
 }
 
 // First days of the last six months, newest first (last month first).
@@ -147,8 +155,8 @@ export function AccountingBox({ studio, onOpen }) {
     return (
       <div className="acc-box">
         <div>
-          <div className="eyebrow">Accounting</div>
-          <div className="acc-title">Monthly bank reconciliation</div>
+          <div className="eyebrow">Bookkeeping</div>
+          <div className="acc-title">Bookkeeping by a qualified CPA</div>
           <p className="sub" style={{ margin: '4px 0 0' }}>Upload your statement once a month and we match it to your records. Bookkeeping only.</p>
         </div>
         <button className="btn btn-outline" onClick={onOpen}>Learn more</button>
@@ -161,14 +169,14 @@ export function AccountingBox({ studio, onOpen }) {
   return (
     <div className="acc-box">
       <div>
-        <div className="eyebrow">Accounting</div>
+        <div className="eyebrow">Bookkeeping</div>
         <div className="acc-title">
           {period ? `${monthLabel(period.month)} statement` : 'Your first statement'}
           {st && <span className={'tag ' + st.cls} style={{ marginLeft: 10 }}>{st.label}</span>}
           {unread > 0 && <span className="tag low" style={{ marginLeft: 8 }}>{unread} new {unread === 1 ? 'reply' : 'replies'}</span>}
         </div>
         <p className="sub" style={{ margin: '4px 0 0' }}>
-          {needsAction ? 'Upload last month’s bank statement (CSV or PDF) to start your reconciliation.' : 'Open Accounting to see progress and messages.'}
+          {needsAction ? 'Upload last month’s bank statement (CSV or PDF) to start your reconciliation.' : 'Open Bookkeeping to see progress and messages.'}
         </p>
       </div>
       <button className="btn btn-solid" onClick={onOpen}>{needsAction ? 'Upload statement' : 'Open'}</button>
@@ -177,7 +185,7 @@ export function AccountingBox({ studio, onOpen }) {
 }
 
 // ── Accounting page (client) ─────────────────────────────────────
-export function Accounting({ studio }) {
+export function Accounting({ studio, onOpen }) {
   const months = recentMonths();
   const [periods, setPeriods] = useState([]);
   const [files, setFiles] = useState([]);
@@ -206,19 +214,18 @@ export function Accounting({ studio }) {
     return (
       <>
         <div className="page-head">
-          <span className="eyebrow">Accounting</span>
-          <h1>Monthly bank reconciliation</h1>
-          <p className="sub">Upload your statement each month. We match it to your records and send back a reconciled file.</p>
+          <span className="eyebrow">Bookkeeping</span>
+          <h1>Bookkeeping by a qualified CPA</h1>
+          <p className="sub">Upload your bank statement each month. A CPA matches it to your NailDesk records and sends back a reconciled file.</p>
         </div>
-        <AccountantPack studio={studio} />
         <div className="acc-card">
           <ul className="acc-list">
-            <li>1–2 bank or card statements, up to 300 transactions a month</li>
-            <li>Delivered within 5 business days of receiving a complete statement</li>
-            <li>A$150 a month. A$110 a month for 12 months with your NailDesk purchase</li>
+            <li>$110 a month, or $300 a quarter. Renews until you cancel</li>
+            <li>Up to 2 statements and 300 transactions a month, then $0.50 for each extra</li>
+            <li>Ready within 5 business days of a complete statement</li>
             <li>Bookkeeping only. No tax, GST or BAS advice</li>
           </ul>
-          <a className="btn btn-solid" href={ADD_ON_MAILTO}>Add reconciliation</a>
+          <button className="btn btn-solid" style={{ padding: '14px 26px', fontSize: 16 }} onClick={() => onOpen && onOpen('subscription')}>Get bookkeeping</button>
         </div>
       </>
     );
@@ -272,7 +279,7 @@ export function Accounting({ studio }) {
           .insert({ studio_id: studio.id, period_id: period.id, kind: 'statement', path, filename: f.name, size_bytes: f.size });
         if (ins) throw ins;
       }
-      setNotice(`Thank you. We have your ${monthLabel(month)} statement and will reply within 5 business days.`);
+      setNotice(`Your ${monthLabel(month)} statement is uploaded. Your bookkeeping for ${monthLabel(month)} will be ready within 5 business days. We will email you when it is done.`);
       notify('client_upload', { month });
       await load();
     } catch (e) {
@@ -296,33 +303,43 @@ export function Accounting({ studio }) {
   return (
     <>
       <div className="page-head">
-        <span className="eyebrow">Accounting</span>
-        <h1>Upload your monthly statement</h1>
-        <p className="sub">CSV or PDF, up to 10 MB each. We reply within 5 business days of a complete statement. Bookkeeping only: we can’t give tax, GST or BAS advice.</p>
+        <span className="eyebrow">Bookkeeping</span>
+        <h1>Bookkeeping</h1>
+        <p className="sub">Upload your bank statement each month. We reply within 5 business days of a complete statement. Bookkeeping only: we can’t give tax, GST or BAS advice.</p>
       </div>
 
-      <AccountantPack studio={studio} />
+      <div className="acc-card" style={{ marginBottom: 18 }}>
+        <div className="settings-card-head" style={{ marginBottom: 8 }}>Your plan</div>
+        <p style={{ margin: '0 0 4px', fontSize: 18, fontWeight: 600 }}>Active{studio.accounting_plan ? (studio.accounting_plan === 'quarter' ? ': $300 a quarter' : ': $110 a month') : ''}</p>
+        {studio.accounting_paid_until ? (
+          <>
+            <p style={{ margin: '0 0 2px' }}>Paid for: <strong>{coverLabel(studio.accounting_paid_until, studio.accounting_plan)}</strong></p>
+            <p style={{ margin: 0 }}>Paid until: <strong>{fmtDay(studio.accounting_paid_until)}</strong>. It renews then, until you cancel.</p>
+            <p className="sub" style={{ margin: '6px 0 0' }}>To cancel, send us a message below before that date.</p>
+          </>
+        ) : <p className="sub" style={{ margin: 0 }}>Switched on by us.</p>}
+      </div>
 
       <div className="acc-card">
-        <div className="acc-upload">
-          <div className="field" style={{ margin: 0 }}>
-            <label>Statement month</label>
-            <select value={month} onChange={e => setMonth(e.target.value)}>
-              {months.map(m => <option key={m} value={m}>{monthLabel(m)}</option>)}
-            </select>
-          </div>
-          <label className={'btn btn-solid' + (busy ? ' disabled' : '')} style={{ cursor: busy ? 'default' : 'pointer' }}>
-            {busy ? 'Uploading…' : 'Choose file'}
-            <input type="file" accept=".csv,.pdf" multiple onChange={pick} disabled={busy} style={{ display: 'none' }} />
-          </label>
+        <div className="field" style={{ maxWidth: 320 }}>
+          <label>Which month is this statement for?</label>
+          <select value={month} onChange={e => setMonth(e.target.value)}>
+            {months.map(m => <option key={m} value={m}>{monthLabel(m)}</option>)}
+          </select>
         </div>
+        <label className={'upload-drop' + (busy ? ' disabled' : '')} style={{ cursor: busy ? 'default' : 'pointer' }}>
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 16V4" /><path d="M7 9l5-5 5 5" /><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" /></svg>
+          <span className="upload-title">{busy ? 'Uploading…' : `Upload your ${monthLabel(month)} statement`}</span>
+          <span className="upload-sub">CSV or PDF, up to 10 MB each, up to 2 files</span>
+          <input type="file" accept=".csv,.pdf" multiple onChange={pick} disabled={busy} style={{ display: 'none' }} />
+        </label>
         {error && <div className="error-msg" style={{ marginTop: 14 }}>{error}</div>}
         {notice && <div className="ok-msg" style={{ marginTop: 14 }}>{notice}</div>}
       </div>
 
       <h3 className="acc-h">Your months</h3>
       <table>
-        <thead><tr><th>Month</th><th>Status</th><th>Your files</th><th>Reconciled file</th></tr></thead>
+        <thead><tr><th>Month</th><th>Status</th><th>Your files</th><th>Finished file</th></tr></thead>
         <tbody>
           {periods.map(p => {
             const st = STATUS[p.status];
@@ -344,7 +361,8 @@ export function Accounting({ studio }) {
         </tbody>
       </table>
 
-      <h3 className="acc-h">Messages</h3>
+      <h3 className="acc-h">Ask a question or check progress</h3>
+      <p className="sub" style={{ margin: '-6px 0 12px' }}>Your message is sent to our email. We reply here and by email.</p>
       <div className="thread">
         {messages.map(m => (
           <div key={m.id} className={'msg ' + (m.sender === 'client' ? 'mine' : 'theirs')}>
@@ -352,10 +370,10 @@ export function Accounting({ studio }) {
             <div>{m.body}</div>
           </div>
         ))}
-        {messages.length === 0 && <div className="msg theirs">No messages yet. Ask us anything about your reconciliation.</div>}
+        {messages.length === 0 && <div className="msg theirs">No messages yet. Ask us anything about your bookkeeping.</div>}
       </div>
       <div className="inline-form" style={{ marginTop: 14 }}>
-        <input type="text" placeholder="Write a message" value={body} maxLength={4000}
+        <input type="text" placeholder="Type your question, e.g. when will my statement be ready?" value={body} maxLength={4000}
           onChange={e => setBody(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') send(); }} />
         <button className="btn btn-solid" onClick={send} disabled={busy}>Send</button>
       </div>

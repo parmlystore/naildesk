@@ -9,6 +9,22 @@ import Stripe from 'stripe';
 import { createClient } from '@supabase/supabase-js';
 import { sendEmail, wrap, esc, ADMIN_EMAIL } from './_lib.js';
 
+// When the bookkeeping subscription is paid up to, and which plan it is (month or quarter).
+function paidInfo(sub) {
+  const end = sub?.current_period_end || sub?.items?.data?.[0]?.current_period_end;
+  return {
+    accounting_paid_until: end ? new Date(end * 1000).toISOString() : null,
+    accounting_plan: sub?.metadata?.period === 'quarter' ? 'quarter' : 'month',
+  };
+}
+async function paidInfoFromSession(session) {
+  try {
+    if (!session.subscription) return {};
+    const sub = await stripe.subscriptions.retrieve(typeof session.subscription === 'string' ? session.subscription : session.subscription.id);
+    return paidInfo(sub);
+  } catch (e) { console.error('Webhook: could not read subscription period', e.message); return {}; }
+}
+
 export const config = {
 api: { bodyParser: false },
 };
@@ -54,7 +70,7 @@ return res.status(200).json({ received: true, skipped: true });
 
 if (session.metadata?.addon_only === '1') {
 // Bookkeeping bought on its own from the Subscription page: switch the add-on on, change nothing else.
-const upd = { accounting_addon: true, stripe_customer_id: stripeCustomerId };
+const upd = { accounting_addon: true, stripe_customer_id: stripeCustomerId, ...(await paidInfoFromSession(session)) };
 const { error: addErr } = await supabase.from('studios').update(upd).eq('id', studioId);
 if (addErr) { console.error('Webhook: add-on switch-on failed', studioId, addErr); return res.status(500).json({ error: 'Failed to switch add-on on' }); }
 return res.status(200).json({ received: true });
@@ -64,6 +80,7 @@ const update = { unlocked: true, stripe_customer_id: stripeCustomerId, tier, pai
 if (session.metadata?.addon === '1') {
 // Bought together with the plan: bookkeeping on (recurring A$110 a month or A$300 a quarter, no discount period).
 update.accounting_addon = true;
+Object.assign(update, await paidInfoFromSession(session));
 }
 const { error } = await supabase.from('studios').update(update).eq('id', studioId);
 
@@ -85,7 +102,9 @@ if (studioId && sub.metadata?.addon === '1') {
 const on = event.type === 'invoice.paid';
 // The first payment is handled at checkout; renewals are what switch it on and off here.
 if (event.type !== 'invoice.paid' || obj.billing_reason === 'subscription_cycle') {
-await supabase.from('studios').update({ accounting_addon: on }).eq('id', studioId);
+await supabase.from('studios').update({ accounting_addon: on, ...(on ? paidInfo(sub) : {}) }).eq('id', studioId);
+} else if (event.type === 'invoice.paid') {
+await supabase.from('studios').update(paidInfo(sub)).eq('id', studioId);
 }
 if (!on) {
 const { data: st } = await supabase.from('studios').select('name,owner_email').eq('id', studioId).maybeSingle();

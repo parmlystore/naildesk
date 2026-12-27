@@ -69,7 +69,7 @@ export function Subscription({ studio }) {
       <div className="settings-card">
         <div className="settings-card-head">Bookkeeping by a qualified CPA</div>
         {studio.accounting_addon ? (
-          <p style={{ margin: 0 }}>Switched on. Upload your statements in the Accounting tab.</p>
+          <p style={{ margin: 0 }}>Switched on. Upload your statements in the Bookkeeping tab.</p>
         ) : (
           <>
             <p style={{ margin: '0 0 6px' }}>A CPA matches your bank statements to your records, so everything is ready for your accountant.</p>
