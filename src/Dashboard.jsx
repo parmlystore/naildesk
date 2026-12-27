@@ -5,6 +5,7 @@ import { Reminders } from './Reminders.jsx';
 import { Subscription } from './Subscription.jsx';
 import { AccountantPack } from './AccountantPack.jsx';
 import { billingPreview } from './bookkeepingPeriod.js';
+import { THEMES, applyTheme } from './themes.js';
 import { Accounting, AccountingBox, AdminConsole, AgreeModal, ADMIN_EMAIL } from './Accounting.jsx';
 
 const NAV = [
@@ -44,6 +45,7 @@ setLoadingStudio(false);
 useEffect(() => {
 if (studio) document.title = studio.name + ' · Dashboard';
 }, [studio]);
+useEffect(() => { if (studio) applyTheme(studio.theme); }, [studio && studio.theme]);
 
 if (session.user.email === ADMIN_EMAIL) return <AdminConsole />;
 
@@ -95,6 +97,7 @@ function StudioSettings({ studio, onSaved }) {
 const [name, setName] = useState(studio.name || '');
 const [abn, setAbn] = useState(studio.abn || '');
 const [address, setAddress] = useState(studio.address || '');
+const [theme, setTheme] = useState(studio.theme || 'gold');
 const [error, setError] = useState('');
 const [saved, setSaved] = useState(false);
 const [busy, setBusy] = useState(false);
@@ -105,7 +108,7 @@ const cleanAbn = abn.replace(/\s/g, '');
 if (!name.trim()) { setError('Studio name cannot be empty.'); return; }
 if (cleanAbn && !/^\d{11}$/.test(cleanAbn)) { setError('An ABN has 11 digits. Leave it blank if you do not have one.'); return; }
 setBusy(true);
-const patch = { name: name.trim(), abn: cleanAbn || null, address: address.trim() || null };
+const patch = { name: name.trim(), abn: cleanAbn || null, address: address.trim() || null, theme };
 const { error: err } = await supabase.from('studios').update(patch).eq('id', studio.id);
 setBusy(false);
 if (err) { setError('Could not save. Please try again.'); return; }
@@ -121,7 +124,19 @@ return (
 <div className="field"><label>Studio name</label><input value={name} onChange={e => setName(e.target.value)} /></div>
 <div className="field"><label>ABN (optional)</label><input inputMode="numeric" placeholder="11 digits" value={abn} onChange={e => setAbn(e.target.value)} /></div>
 <div className="field"><label>Studio address</label><textarea rows="2" placeholder="Street, suburb, state, postcode" value={address} onChange={e => setAddress(e.target.value)} style={{width:'100%', padding:'11px 13px', border:'1px solid var(--border)', borderRadius:6, fontFamily:'inherit', fontSize:16}} /></div>
-<p className="sub" style={{margin:'0 0 14px'}}>The address is shown in the confirmation email your clients get when they book.</p>
+<p className="sub" style={{margin:'0 0 18px'}}>The address is shown in the confirmation email your clients get when they book.</p>
+<div className="field"><label>Page colour</label>
+<div style={{display:'flex', gap:14, flexWrap:'wrap'}}>
+{Object.entries(THEMES).map(([k, t]) => (
+<button key={k} type="button" onClick={() => { setTheme(k); applyTheme(k); }} aria-pressed={theme === k}
+style={{display:'flex', alignItems:'center', gap:10, padding:'10px 16px', borderRadius:10, cursor:'pointer', fontFamily:'inherit', fontSize:16, background:'#fff', border: theme === k ? `3px solid ${t.accent}` : '1px solid var(--border)'}}>
+<span style={{display:'flex'}}><span style={{width:22, height:22, borderRadius:'50%', background:t.side}} /><span style={{width:22, height:22, borderRadius:'50%', background:t.accent, marginLeft:-6}} /><span style={{width:22, height:22, borderRadius:'50%', background:t.light, marginLeft:-6, border:'1px solid #ddd'}} /></span>
+{t.label}{theme === k ? ' ✓' : ''}
+</button>
+))}
+</div>
+<p className="sub" style={{margin:'8px 0 0'}}>Used on your dashboard and your client booking page. Click Save settings to keep it.</p>
+</div>
 {error && <div className="error-msg">{error}</div>}
 <div style={{display:'flex', alignItems:'center', gap:14}}>
 <button type="button" className="btn btn-solid" style={{padding:'12px 24px', fontSize:16}} onClick={save} disabled={busy}>{busy ? 'Saving…' : 'Save settings'}</button>

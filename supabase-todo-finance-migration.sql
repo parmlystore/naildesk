@@ -8,3 +8,4 @@ create table if not exists calendar_events (id uuid primary key default gen_rand
 alter table calendar_events enable row level security;
 create policy calendar_events_owner on calendar_events for all using (studio_id in (select id from studios where owner_email = auth.jwt() ->> 'email')) with check (studio_id in (select id from studios where owner_email = auth.jwt() ->> 'email'));
 alter table services add column if not exists details text;
+alter table studios add column if not exists theme text;
