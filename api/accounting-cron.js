@@ -3,6 +3,7 @@
 //  1st of month: create last month's period, post an inbox message, send reminder email.
 //  8th: one gentle nudge if the statement is still missing.
 //  After 'delete_after': remove uploaded files from storage.
+import { sendRenewalNotices } from './_renewal.js';
 import { db, esc, sydneyToday, monthName, addDays, claim, sendEmail, wrap, APP_URL } from './_lib.js';
 
 function prevMonthFirst(today) {
@@ -64,5 +65,6 @@ export default async function handler(req, res) {
   } catch (e) { log.errors.push('delete: ' + e.message); }
 
   console.log('accounting-cron', JSON.stringify(log));
+  try { log.renewal = await sendRenewalNotices(); } catch (e) { log.errors.push(`renewal: ${e.message}`); }
   return res.status(200).json(log);
 }

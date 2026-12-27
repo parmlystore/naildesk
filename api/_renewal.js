@@ -1,4 +1,4 @@
-// Daily job: email the registered address 90 days before a studio's 5-year access period ends.
+// Email the registered address 90 days before a studio's 5-year access period ends.
 // Access runs for 5 years from paid_at. Studios without paid_at (free pilot or test accounts) are skipped.
 // Each studio is emailed once (claim() records it in notices_sent). Service email, not marketing.
 // The wording below is a template: finalise it before the first notice is due (earliest is years away).
@@ -19,12 +19,10 @@ export function niceDate(iso) {
   return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 }
 
-export default async function handler(req, res) {
-  if (process.env.CRON_SECRET && req.headers.authorization !== `Bearer ${process.env.CRON_SECRET}`) {
-    return res.status(401).json({ error: 'Unauthorized' });
-  }
+// Called once a day from accounting-cron (Vercel's free plan allows only 2 cron jobs and 12 functions).
+export async function sendRenewalNotices() {
   const today = sydneyToday();
-  const log = { today, sent: 0, skipped: 0, errors: [] };
+  const log = { sent: 0, skipped: 0, errors: [] };
 
   // Anyone whose end date is within the next 90 days (and has not passed yet) is due.
   const { data: studios } = await db.from('studios')
@@ -45,5 +43,5 @@ export default async function handler(req, res) {
       log.sent++;
     } catch (e) { log.errors.push(`${s.id}: ${e.message}`); }
   }
-  return res.status(200).json(log);
+  return log;
 }
