@@ -620,6 +620,7 @@ const [desc, setDesc] = useState('');
 const [amount, setAmount] = useState('');
 const [date, setDate] = useState(() => new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' }));
 const [method, setMethod] = useState('Card');
+const [last4, setLast4] = useState('');
 
 async function load() {
 const [{ data: inc }, { data: exp }] = await Promise.all([
@@ -631,14 +632,16 @@ setExpenses(exp || []);
 }
 useEffect(() => { load(); }, [studio]);
 
+const needs4 = method === 'Card' || method === 'Bank transfer';
 async function addEntry() {
 if (!desc || !amount) return;
 const d = date || new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' });
 if (type === 'income') {
-await supabase.from('income').insert({ studio_id: studio.id, date: d, type: desc, amount: Number(amount), method });
+await supabase.from('income').insert({ studio_id: studio.id, date: d, type: desc, amount: Number(amount), method, last4: needs4 && last4 ? last4 : null });
 } else {
-await supabase.from('expenses').insert({ studio_id: studio.id, date: d, category: desc, amount: Number(amount), method });
+await supabase.from('expenses').insert({ studio_id: studio.id, date: d, category: desc, amount: Number(amount), method, last4: needs4 && last4 ? last4 : null });
 }
+setLast4('');
 setDesc(''); setAmount('');
 load();
 }
@@ -663,8 +666,9 @@ return (
 <input type="date" aria-label="Date" value={date} onChange={e => setDate(e.target.value)} />
 <input type="text" placeholder="Description, e.g. Rent" value={desc} onChange={e => setDesc(e.target.value)} />
 <select aria-label="Payment method" value={method} onChange={e => setMethod(e.target.value)}>
-<option>Card</option><option>Cash</option><option>Bank transfer</option><option>PayID</option><option>Other</option>
+<option>Cash</option><option>Bank transfer</option><option>Card</option><option>Other</option>
 </select>
+{needs4 && <input type="text" inputMode="numeric" maxLength={4} placeholder={method === 'Card' ? 'Card last 4 digits' : 'Account last 4 digits'} value={last4} onChange={e => setLast4(e.target.value.replace(/\D/g, '').slice(0, 4))} style={{maxWidth:170}} />}
 <input type="number" placeholder="Amount" value={amount} onChange={e => setAmount(e.target.value)} style={{maxWidth:120}} />
 <button className="btn btn-solid" onClick={addEntry}>Add entry</button>
 </div>
@@ -672,7 +676,7 @@ return (
 <thead><tr><th>Date</th><th>Description</th><th>Paid by</th><th>Amount</th></tr></thead>
 <tbody>
 {rows.map((r, i) => (
-<tr key={i}><td>{new Date(r.date).toLocaleDateString('en-AU')}</td><td>{r.label}</td><td>{r.method || '-'}</td>
+<tr key={i}><td>{new Date(r.date).toLocaleDateString('en-AU')}</td><td>{r.label}</td><td>{r.method ? r.method + (r.last4 ? ' ••' + r.last4 : '') : '-'}</td>
 <td className={r.kind === 'income' ? 'amt-in' : 'amt-out'}>{r.kind === 'income' ? '+' : '−'}${Number(r.amount).toFixed(0)}</td></tr>
 ))}
 </tbody>
