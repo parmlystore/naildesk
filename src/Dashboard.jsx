@@ -296,6 +296,7 @@ const [newApptTime, setNewApptTime] = useState('09:00');
 const [newApptServiceId, setNewApptServiceId] = useState('');
 const [newApptClientName, setNewApptClientName] = useState('');
 const [newApptClientPhone, setNewApptClientPhone] = useState('');
+const [newApptClientEmail, setNewApptClientEmail] = useState('');
 const [addApptError, setAddApptError] = useState('');
 
 async function load() {
@@ -325,10 +326,11 @@ price: svc.price,
 service_name: svc.name,
 client_name: newApptClientName,
 client_phone: newApptClientPhone || null,
+client_email: newApptClientEmail.trim() || null,
 source: 'manual',
 });
 if (error) { setAddApptError(error.message.includes('unique') ? 'That time slot is already booked.' : error.message); return; }
-setNewApptClientName(''); setNewApptClientPhone(''); setNewApptTime('09:00'); setShowAddAppt(false);
+setNewApptClientName(''); setNewApptClientPhone(''); setNewApptClientEmail(''); setNewApptTime('09:00'); setShowAddAppt(false);
 load();
 }
 
@@ -358,6 +360,7 @@ return (
 <div className="field"><label>Client name</label><input value={newApptClientName} onChange={e => setNewApptClientName(e.target.value)} /></div>
 <div className="field"><label>Phone</label><input value={newApptClientPhone} onChange={e => setNewApptClientPhone(e.target.value)} /></div>
 </div>
+<div className="field"><label>Email (optional)</label><input type="email" value={newApptClientEmail} onChange={e => setNewApptClientEmail(e.target.value)} /></div>
 <div className="field"><label>Service</label><select value={newApptServiceId} onChange={e => setNewApptServiceId(e.target.value)}>{services.map(s => <option key={s.id} value={s.id}>{s.name} (${Number(s.price).toFixed(0)})</option>)}{services.length === 0 && <option value="">Add a service first</option>}</select></div>
 {addApptError && <div className="error-msg">{addApptError}</div>}
 <div style={{display:'flex', gap:10, justifyContent:'flex-end'}}>
@@ -370,7 +373,7 @@ return (
 <thead><tr><th>Date</th><th>Time</th><th>Service</th><th>Client</th><th>Price</th><th>Deposit</th><th>Status</th></tr></thead>
 <tbody>
 {rows.map(r => (
-<tr key={r.id}><td>{r.appointment_date}</td><td>{r.appointment_time}</td><td>{r.service_name}</td><td>{r.client_name}</td><td>${Number(r.price).toFixed(0)}</td><td>{r.status !== 'cancelled' && <button className="btn btn-outline btn-sm" onClick={async () => { await supabase.from('appointments').update({ deposit_paid: !r.deposit_paid }).eq('id', r.id); load(); }}>{r.deposit_paid ? 'Paid' : 'Mark paid'}</button>}</td><td>{r.status}</td></tr>
+<tr key={r.id}><td>{r.appointment_date}</td><td>{String(r.appointment_time).slice(0, 5)}</td><td>{r.service_name}</td><td><div style={{fontWeight:600}}>{r.client_name}</div><div style={{fontSize:14, color:'var(--ink-soft)', lineHeight:1.5}}>{r.client_phone ? <div>{r.client_phone}</div> : null}{r.client_email ? <div style={{wordBreak:'break-all'}}>{r.client_email}</div> : null}{!r.client_phone && !r.client_email ? <div>No contact details</div> : null}<div style={{fontSize:12}}>Ref {r.reference}</div></div></td><td>${Number(r.price).toFixed(0)}</td><td>{r.status !== 'cancelled' && <button className="btn btn-outline btn-sm" onClick={async () => { await supabase.from('appointments').update({ deposit_paid: !r.deposit_paid }).eq('id', r.id); load(); }}>{r.deposit_paid ? 'Paid' : 'Mark paid'}</button>}</td><td>{r.status}</td></tr>
 ))}
 {rows.length === 0 && <tr><td colSpan={6}>No bookings yet.</td></tr>}
 </tbody>
