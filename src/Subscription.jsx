@@ -38,7 +38,7 @@ export function Subscription({ studio }) {
         {paid ? (
           <>
             <p style={{ margin: 0 }}>Active until <strong>{fmt(ends)}</strong></p>
-            <p style={{ color: 'var(--ink-soft)', fontSize: 13, margin: '6px 0 0' }}>
+            <p style={{ color: 'var(--ink-soft)', fontSize: 15, margin: '6px 0 0' }}>
               Paid on {fmt(paid)}. Your payment includes 5 years of access, updates and email support.
               {daysLeft !== null && daysLeft <= 90 && daysLeft > 0 ? ` Your access ends in ${daysLeft} days. We will email you about renewing.` : ''}
             </p>
@@ -46,7 +46,7 @@ export function Subscription({ studio }) {
         ) : (
           <>
             <p style={{ margin: 0 }}>Free pilot access{pilotEnds ? <> until <strong>{fmt(pilotEnds)}</strong></> : ''}</p>
-            <p style={{ color: 'var(--ink-soft)', fontSize: 13, margin: '6px 0 0' }}>Your pilot includes 5 years of access, updates and email support. We will email you before it ends.</p>
+            <p style={{ color: 'var(--ink-soft)', fontSize: 15, margin: '6px 0 0' }}>Your pilot includes 5 years of access, updates and email support. We will email you before it ends.</p>
           </>
         )}
       </div>
@@ -58,11 +58,11 @@ export function Subscription({ studio }) {
         ) : (
           <>
             <p style={{ margin: '0 0 6px' }}>A CPA matches your bank statements to your records, so everything is ready for your accountant.</p>
-            <p style={{ color: 'var(--ink-soft)', fontSize: 13, margin: '0 0 14px' }}>
+            <p style={{ color: 'var(--ink-soft)', fontSize: 15, margin: '0 0 14px' }}>
               $110 a month, or $300 every 3 months. Renews until you cancel. Up to 2 statements and 300 transactions a month, then $0.50 each extra.
               Done within 5 business days of a complete statement. Bookkeeping only. We do not give tax, GST or BAS advice.
             </p>
-            <p style={{ margin: '0 0 14px', fontSize: 14 }}>
+            <p style={{ margin: '0 0 14px', fontSize: 16 }}>
               <label style={{ marginRight: 18 }}><input type="radio" name="bk" checked={period === 'month'} onChange={() => setPeriod('month')} /> $110 a month</label>
               <label><input type="radio" name="bk" checked={period === 'quarter'} onChange={() => setPeriod('quarter')} /> $300 a quarter</label>
             </p>

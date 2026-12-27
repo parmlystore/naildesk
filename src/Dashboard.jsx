@@ -203,9 +203,9 @@ style={{
 border: selectedTier === p.key ? '2px solid var(--pink-dark)' : '1px solid var(--border)',
 borderRadius:6, padding:16, cursor:'pointer', background: selectedTier === p.key ? 'var(--pink-light)' : 'transparent',
 }}>
-<div style={{fontFamily:'var(--fb)', fontSize:'0.72rem', letterSpacing:'0.06em', textTransform:'uppercase', color:'var(--ink-soft)'}}>{p.label}</div>
-<div style={{fontFamily:'var(--fd)', fontWeight:500, fontSize:'1.6rem', margin:'6px 0'}}>{p.price}</div>
-<div style={{fontSize:'0.8rem', color:'var(--ink-soft)', lineHeight:1.5}}>{p.blurb}</div>
+<div style={{fontFamily:'var(--fb)', fontSize: '0.84rem', letterSpacing:'0.06em', textTransform:'uppercase', color:'var(--ink-soft)'}}>{p.label}</div>
+<div style={{fontFamily:'var(--fd)', fontWeight:500, fontSize: '1.72rem', margin:'6px 0'}}>{p.price}</div>
+<div style={{fontSize: '0.92rem', color:'var(--ink-soft)', lineHeight:1.5}}>{p.blurb}</div>
 </div>
 ))}
 </div>
@@ -213,8 +213,8 @@ borderRadius:6, padding:16, cursor:'pointer', background: selectedTier === p.key
 <input type="checkbox" checked={addon} onChange={e => setAddon(e.target.checked)} style={{marginTop:4}} />
 <span>
 <strong>Add bookkeeping by a qualified CPA: $110 a month</strong>
-<span style={{display:'block', fontSize:'0.8rem', color:'var(--ink-soft)', lineHeight:1.5, marginTop:4}}>$110 every month, or $300 every 3 months. Up to 2 statements and 300 transactions a month, then $0.50 each extra. Cancel before your next billing date. Bookkeeping only. No tax or BAS advice.</span>
-{addon && (<span style={{display:'block', marginTop:8, fontSize:'0.85rem'}} onClick={e => e.stopPropagation()}>
+<span style={{display:'block', fontSize: '0.92rem', color:'var(--ink-soft)', lineHeight:1.5, marginTop:4}}>$110 every month, or $300 every 3 months. Up to 2 statements and 300 transactions a month, then $0.50 each extra. Cancel before your next billing date. Bookkeeping only. No tax or BAS advice.</span>
+{addon && (<span style={{display:'block', marginTop:8, fontSize: '0.97rem'}} onClick={e => e.stopPropagation()}>
 <label style={{marginRight:16}}><input type="radio" name="bk-period" checked={period === 'month'} onChange={() => setPeriod('month')} /> $110 a month</label>
 <label><input type="radio" name="bk-period" checked={period === 'quarter'} onChange={() => setPeriod('quarter')} /> $300 a quarter</label>
 </span>)}
@@ -339,7 +339,7 @@ return (
 <div style={{display:'flex', gap:10}}>
 <button className="btn btn-outline" onClick={() => setShowAddAppt(true)}>+ Manual</button>
 {studio.tier === 'basic' ? (
-<span className="sub" style={{fontSize:'0.8rem'}}>Online booking is on the Pro plan.</span>
+<span className="sub" style={{fontSize: '0.92rem'}}>Online booking is on the Pro plan.</span>
 ) : (
 <button className="btn btn-outline" onClick={() => { navigator.clipboard.writeText(`https://app.naildesk.shop/book/${studio.booking_slug}`); setLinkCopied(true); setTimeout(() => setLinkCopied(false), 2000); }}>{linkCopied ? 'Copied' : 'Copy booking link'}</button>
 )}
@@ -456,7 +456,7 @@ return (
 
 <div className="settings-card">
 <div className="settings-card-head">Cancelling and rescheduling</div>
-<p className="sub" style={{fontSize:'0.8rem', margin:'0 0 14px'}}>Clients cancel or reschedule with their booking reference and email. You choose the rules. They are shown on your booking page.</p>
+<p className="sub" style={{fontSize: '0.92rem', margin:'0 0 14px'}}>Clients cancel or reschedule with their booking reference and email. You choose the rules. They are shown on your booking page.</p>
 <div className="field"><label>Free cancellation until this long before the appointment</label>
 <select value={policyOf(settings).cancel_cutoff_hours} onChange={e => save({ cancel_cutoff_hours: Number(e.target.value) })}>
 {[2, 6, 12, 24, 48, 72].map(h => <option key={h} value={h}>{h} hours</option>)}
@@ -471,7 +471,7 @@ return (
 <option value="free_before_cutoff">Free until the cut-off, then treated as a late cancellation</option>
 <option value="always_free">Always free</option>
 </select></div>
-<p className="sub" style={{fontSize:'0.8rem', margin:0}}>Clients will see: {policyLines(settings).join(' ')}</p>
+<p className="sub" style={{fontSize: '0.92rem', margin:0}}>Clients will see: {policyLines(settings).join(' ')}</p>
 </div>
 
 <div className="settings-card">
@@ -711,14 +711,14 @@ return (
 <input type="text" placeholder="Deposit link or PayID (optional)" value={deposit} onChange={e => setDeposit(e.target.value)} />
 <button className="btn btn-solid" onClick={addService}>Add</button>
 </div>
-<p className="sub" style={{fontSize:'0.8rem', margin:'4px 0 16px'}}>Paste a payment link or your PayID. It is shown to the client when they book that service. You mark the deposit as paid on the Bookings page.</p>
+<p className="sub" style={{fontSize: '0.92rem', margin:'4px 0 16px'}}>Paste a payment link or your PayID. It is shown to the client when they book that service. You mark the deposit as paid on the Bookings page.</p>
 <div className="price-sheet">
 <h2 style={{fontFamily:'var(--fd)', fontWeight:600, marginBottom:20}}>{studio.name}</h2>
 {rows.map(r => (
 <div className="price-row" key={r.id}>
 <div><div className="pname">{r.name}</div>{r.duration_mins && <span className="pmeta">{r.duration_mins} min</span>}</div>
 <div className="pval">${Number(r.price).toFixed(0)}</div>
-<input type="text" defaultValue={r.deposit_info || ''} placeholder="Deposit link or PayID" style={{gridColumn:'1 / -1', marginTop:6, fontSize:'0.8rem'}}
+<input type="text" defaultValue={r.deposit_info || ''} placeholder="Deposit link or PayID" style={{gridColumn:'1 / -1', marginTop:6, fontSize: '0.92rem'}}
 onBlur={async e => { const v = e.target.value.trim() || null; if (v !== (r.deposit_info || null)) { await supabase.from('services').update({ deposit_info: v }).eq('id', r.id); load(); } }} />
 </div>
 ))}
@@ -764,7 +764,7 @@ const overdue = !r.done && r.due_date && r.due_date < new Date().toLocaleDateStr
 return (
 <div className={'todo-item' + (r.done ? ' done' : '')} key={r.id}>
 <input type="checkbox" checked={r.done} onChange={() => toggle(r)} /><span style={{flex:1}}>{r.text}</span>
-<span style={{fontSize:'0.75rem', color: overdue ? '#b3261e' : 'var(--ink-soft)', fontWeight: overdue ? 600 : 400, flexShrink:0, marginLeft:10}}>{r.due_date ? 'Due ' + new Date(r.due_date + 'T00:00:00').toLocaleDateString('en-AU') : 'No deadline'}</span>
+<span style={{fontSize: '0.87rem', color: overdue ? '#b3261e' : 'var(--ink-soft)', fontWeight: overdue ? 600 : 400, flexShrink:0, marginLeft:10}}>{r.due_date ? 'Due ' + new Date(r.due_date + 'T00:00:00').toLocaleDateString('en-AU') : 'No deadline'}</span>
 </div>
 );
 })}
@@ -873,7 +873,7 @@ return (
 <p className="sub" style={{marginTop:0}}>We can refer you to a registered professional for bookkeeping, payroll, or tax support. Select what you need below.</p>
 <div style={{display:'flex', flexWrap:'wrap', gap:10, margin:'12px 0'}}>
 {CPA_TOPICS.map(t => (
-<label key={t} style={{display:'flex', alignItems:'center', gap:6, fontSize:'0.85rem'}}>
+<label key={t} style={{display:'flex', alignItems:'center', gap:6, fontSize: '0.97rem'}}>
 <input type="checkbox" checked={topics.includes(t)} onChange={() => toggleTopic(t)} />{t}
 </label>
 ))}
@@ -893,7 +893,7 @@ return (
 <div className="field"><label>Your email</label><input type="email" value={email} onChange={e => setEmail(e.target.value)} /></div>
 <div className="field"><label>Your phone</label><input type="tel" value={phone} onChange={e => setPhone(e.target.value)} /></div>
 <div className="field"><label>What's wrong?</label><textarea rows="4" value={message} onChange={e => setMessage(e.target.value)} /></div>
-<label style={{display:'flex', alignItems:'center', gap:6, fontSize:'0.85rem', marginBottom:14}}>
+<label style={{display:'flex', alignItems:'center', gap:6, fontSize: '0.97rem', marginBottom:14}}>
 <input type="checkbox" checked={urgent} onChange={e => setUrgent(e.target.checked)} />This is urgent — my studio's operations are affected
 </label>
 <button className="btn btn-solid" style={{opacity: message ? 1 : 0.4}} disabled={!message || sending} onClick={send}>{sending ? 'Sending…' : 'Send to IT Support →'}</button>
