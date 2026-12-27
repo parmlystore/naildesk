@@ -405,7 +405,7 @@ export function AdminConsole() {
 
   async function loadList() {
     const [{ data: s }, { data: p }, { data: m }] = await Promise.all([
-      supabase.from('studios').select('id,name,owner_email,accounting_addon,paid_at,accounting_discount_ends').order('created_at', { ascending: false }),
+      supabase.from('studios').select('id,name,owner_email,accounting_addon,paid_at,accounting_paid_until').order('created_at', { ascending: false }),
       supabase.from('accounting_periods').select('*').order('month', { ascending: false }).limit(200),
       supabase.from('accounting_messages').select('studio_id').eq('sender', 'client').eq('read_by_admin', false),
     ]);
@@ -493,24 +493,24 @@ export function AdminConsole() {
     <div className="main" style={{ maxWidth: 980, margin: '0 auto' }}>
       <div className="page-head">
         <span className="eyebrow">Admin</span>
-        <h1>Reconciliation queue</h1>
+        <h1>Bookkeeping queue</h1>
         <p className="sub">Signed in as {ADMIN_EMAIL}. <span className="link" onClick={() => supabase.auth.signOut()}>Sign out</span></p>
       </div>
       {error && <div className="error-msg">{error}</div>}
 
       <h3 className="acc-h">Waiting for you</h3>
       <table>
-        <thead><tr><th>Studio</th><th>Month</th><th>Status</th><th>Messages</th><th></th></tr></thead>
+        <thead><tr><th>Studio</th><th>Client email</th><th>Month</th><th>Status</th><th>Messages</th><th></th></tr></thead>
         <tbody>
           {queue.map(p => (
             <tr key={p.id}>
-              <td>{studioOf(p.studio_id).name}</td><td>{monthLabel(p.month)}</td>
+              <td>{studioOf(p.studio_id).name}</td><td>{studioOf(p.studio_id).owner_email}</td><td>{monthLabel(p.month)}</td>
               <td><span className={'tag ' + STATUS[p.status].cls}>{STATUS[p.status].label}</span></td>
               <td>{unread[p.studio_id] ? <span className="tag low">{unread[p.studio_id]} new</span> : '—'}</td>
               <td><button className="btn btn-outline btn-sm" onClick={() => openPeriod(p)}>Open</button></td>
             </tr>
           ))}
-          {queue.length === 0 && <tr><td colSpan={5}>Nothing waiting.</td></tr>}
+          {queue.length === 0 && <tr><td colSpan={6}>Nothing waiting.</td></tr>}
         </tbody>
       </table>
 
@@ -518,7 +518,7 @@ export function AdminConsole() {
         <div className="acc-card" style={{ marginTop: 24 }}>
           <h3 className="acc-h" style={{ marginTop: 0 }}>{studioOf(open.studio_id).name} · {monthLabel(open.month)}</h3>
           <div style={{ marginBottom: 12 }}>
-            <strong>Statements:</strong>{' '}
+            <strong>Client statements (click to download):</strong>{' '}
             {files.filter(f => f.kind === 'statement').map(f => <a key={f.id} className="link" style={{ marginRight: 12 }} onClick={() => download(f.path)}>{f.filename}</a>)}
             {files.filter(f => f.kind === 'statement').length === 0 && '—'}
           </div>
@@ -551,13 +551,13 @@ export function AdminConsole() {
 
       <h3 className="acc-h">Customers and add-on</h3>
       <table>
-        <thead><tr><th>Studio</th><th>Email</th><th>Add-on</th><th>Discount ends</th><th></th></tr></thead>
+        <thead><tr><th>Studio</th><th>Email</th><th>Bookkeeping</th><th>Paid until</th><th></th></tr></thead>
         <tbody>
           {studios.map(s => (
             <tr key={s.id}>
               <td>{s.name}</td><td>{s.owner_email}</td>
               <td><span className={'tag ' + (s.accounting_addon ? 'ok' : 'done')}>{s.accounting_addon ? 'On' : 'Off'}</span></td>
-              <td>{s.accounting_discount_ends || '—'}</td>
+              <td>{s.accounting_paid_until ? new Date(s.accounting_paid_until).toLocaleDateString('en-AU') : '—'}</td>
               <td><button className="btn btn-outline btn-sm" onClick={() => toggleAddon(s)}>{s.accounting_addon ? 'Turn off' : 'Turn on'}</button></td>
             </tr>
           ))}
