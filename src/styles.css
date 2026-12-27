@@ -195,3 +195,6 @@ body { background: #fff; }
 @media (max-width: 700px) { .cal-cell { min-height: 70px; } .cal-chip { font-size: 11px; } }
 
 .price-head { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-soft); font-weight: 600; padding-top: 0; }
+
+/* Left menu stays in place while the page scrolls (client dashboard and admin console) */
+.sidebar { position: sticky; top: 0; align-self: flex-start; height: 100vh; overflow-y: auto; }
