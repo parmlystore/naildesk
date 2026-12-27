@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { paidForLabel, nextBillLabel } from './bookkeepingPeriod.js';
+import { paidForLabel, nextBillLabel, billingPreview } from './bookkeepingPeriod.js';
 
 const PLAN_LABEL = { basic: 'Basic', pro: 'Pro' };
 const fmt = d => d.toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -92,6 +92,7 @@ export function Subscription({ studio }) {
               <label style={{ marginRight: 18 }}><input type="radio" name="bk" checked={period === 'quarter'} onChange={() => setPeriod('quarter')} /> $300 a quarter</label>
               <label><input type="radio" name="bk" checked={period === 'enquiry'} onChange={() => setPeriod('enquiry')} /> More than 2 statements a month? Ask for a quote</label>
             </p>
+            {period !== 'enquiry' && (() => { const b = billingPreview(period); return (<p style={{ margin: '0 0 14px', color: 'var(--ink-soft)', fontSize: 15 }}>Your first payment today is for <strong>{b.covers}</strong>. Your next bill is on <strong>{b.nextDate}</strong>, for <strong>{b.nextCovers}</strong>.</p>); })()}
             {error && <div className="error-msg">{error}</div>}
             {period === 'enquiry' ? (
               sent ? <p style={{ margin: 0 }}>Thanks. We have your enquiry and will reply to {studio.owner_email} soon.</p> : (

@@ -18,3 +18,17 @@ export function nextBillLabel(untilIso, plan) {
   const until = new Date(untilIso);
   return span(new Date(until.getFullYear(), until.getMonth(), 1), plan);
 }
+
+// Preview for the checkout screens: what the first payment (made today) covers and when the next bill is.
+export function billingPreview(plan, now = new Date()) {
+  const months = plan === 'quarter' ? 3 : 1;
+  const lastDay = new Date(now.getFullYear(), now.getMonth() + months + 1, 0).getDate();
+  const next = new Date(now.getFullYear(), now.getMonth() + months, Math.min(now.getDate(), lastDay));
+  const start = new Date(now.getFullYear(), now.getMonth(), 1);
+  const day = d => d.toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' });
+  return {
+    covers: span(start, plan),
+    nextDate: day(next),
+    nextCovers: span(new Date(next.getFullYear(), next.getMonth(), 1), plan),
+  };
+}

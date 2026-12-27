@@ -4,6 +4,7 @@ import { policyOf, policyLines } from './policy.js';
 import { Reminders } from './Reminders.jsx';
 import { Subscription } from './Subscription.jsx';
 import { AccountantPack } from './AccountantPack.jsx';
+import { billingPreview } from './bookkeepingPeriod.js';
 import { Accounting, AccountingBox, AdminConsole, AgreeModal, ADMIN_EMAIL } from './Accounting.jsx';
 
 const NAV = [
@@ -261,6 +262,7 @@ borderRadius:6, padding:16, cursor:'pointer', background: selectedTier === p.key
 {addon && (<span style={{display:'block', marginTop:8, fontSize: '0.97rem'}} onClick={e => e.stopPropagation()}>
 <label style={{marginRight:16}}><input type="radio" name="bk-period" checked={period === 'month'} onChange={() => setPeriod('month')} /> $110 a month</label>
 <label><input type="radio" name="bk-period" checked={period === 'quarter'} onChange={() => setPeriod('quarter')} /> $300 a quarter</label>
+{(() => { const b = billingPreview(period); return (<span style={{display:'block', marginTop:8, fontSize:'0.92rem', color:'var(--ink-soft)', lineHeight:1.5}}>Your first payment today is for <strong>{b.covers}</strong>. Your next bill is on <strong>{b.nextDate}</strong>, for <strong>{b.nextCovers}</strong>.</span>); })()}
 </span>)}
 </span>
 </label>
