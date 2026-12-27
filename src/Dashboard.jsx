@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { supabase } from './supabaseClient.js';
 import { policyOf, policyLines } from './policy.js';
 import { Reminders } from './Reminders.jsx';
+import { Subscription } from './Subscription.jsx';
 import { Accounting, AccountingBox, AdminConsole, AgreeModal, ADMIN_EMAIL } from './Accounting.jsx';
 
 const NAV = [
@@ -15,6 +16,7 @@ const NAV = [
 { key: 'todo', label: 'To-do' },
 { key: 'stock', label: 'Stock' },
 { key: 'accounting', label: 'Accounting' },
+{ key: 'subscription', label: 'Subscription' },
 { key: 'support', label: 'Support' },
 ];
 
@@ -73,11 +75,12 @@ return (
 {page === 'bookingsettings' && <BookingSettings studio={studio} />}
 {page === 'clients' && <Clients studio={studio} />}
 {page === 'reminders' && <Reminders studio={studio} />}
-{page === 'finance' && <Finance studio={studio} />}
+{page === 'finance' && <Finance studio={studio} onOpen={setPage} />}
 {page === 'pricelist' && <PriceList studio={studio} />}
 {page === 'todo' && <Todo studio={studio} />}
 {page === 'stock' && <Stock studio={studio} />}
 {page === 'accounting' && <Accounting studio={studio} />}
+{page === 'subscription' && <Subscription studio={studio} />}
 {page === 'support' && <Support studio={studio} session={session} />}
 </div>
 </div>
@@ -606,7 +609,7 @@ return (
 );
 }
 
-function Finance({ studio }) {
+function Finance({ studio, onOpen }) {
 const [income, setIncome] = useState([]);
 const [expenses, setExpenses] = useState([]);
 const [type, setType] = useState('income');
@@ -646,6 +649,7 @@ return (
 <>
 <div className="page-head"><span className="eyebrow">Income &amp; Expenses</span><h1>Income and expenses</h1></div>
 <p className="sub" style={{margin:'-4px 0 16px'}}>NailDesk is not a bookkeeping or accounting system. It keeps simple records for you and your accountant. You still need an accountant for your books, GST, BAS and tax.</p>
+<button type="button" className="btn btn-outline btn-sm" style={{margin:"0 0 18px"}} onClick={() => onOpen && onOpen('subscription')}>Get help with your books</button>
 <div className="inline-form">
 <select value={type} onChange={e => setType(e.target.value)}>
 <option value="income">Income</option>

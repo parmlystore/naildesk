@@ -5,6 +5,7 @@
 // Requires STRIPE_SECRET_KEY as a Vercel environment variable.
 
 import Stripe from 'stripe';
+import { db } from './_lib.js';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
 
@@ -16,8 +17,11 @@ pro: { amount: 39900, label: 'Pro' },
 export default async function handler(req, res) {
 if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
-const { studioId, tier, ownerEmail, addon, addonPeriod } = req.body || {};
+const { studioId, tier, ownerEmail, addon, addonPeriod, addonOnly } = req.body || {};
 const period = addonPeriod === 'quarter' ? 'quarter' : 'month';
+
+// Add bookkeeping later from the Subscription page: bookkeeping only, never changes the plan or unlocks anything.
+if (addonOnly === true && studioId) return addonOnlyCheckout(req, res, studioId, ownerEmail, period);
 
 if (!studioId || !tier || !TIER_PRICES[tier]) {
 return res.status(400).json({ error: 'Missing or invalid studioId/tier' });
@@ -78,4 +82,29 @@ async function addonPrice(period) {
     recurring: { interval: 'month', interval_count: b.every }, lookup_key: b.lookup,
   });
   return price.id;
+}
+
+async function addonOnlyCheckout(req, res, studioId, ownerEmail, period) {
+  try {
+    const { data: st } = await db.from('studios').select('id, accounting_addon').eq('id', studioId).maybeSingle();
+    if (!st) return res.status(404).json({ error: 'Studio not found' });
+    if (st.accounting_addon) return res.status(400).json({ error: 'Already on' });
+    const origin = `https://${req.headers.host}`;
+    const priceId = await addonPrice(period);
+    const session = await stripe.checkout.sessions.create({
+      client_reference_id: studioId,
+      customer_email: ownerEmail || undefined,
+      mode: 'subscription',
+      line_items: [{ price: priceId, quantity: 1 }],
+      adaptive_pricing: { enabled: false },
+      metadata: { studioId, addon: '1', addon_only: '1' },
+      subscription_data: { metadata: { studioId, addon: '1', period } },
+      success_url: `${origin}/login?checkout=addon`,
+      cancel_url: `${origin}/login?checkout=cancelled`,
+    });
+    return res.status(200).json({ url: session.url });
+  } catch (e) {
+    console.error('Stripe bookkeeping checkout error:', e);
+    return res.status(500).json({ error: 'Failed to start checkout' });
+  }
 }

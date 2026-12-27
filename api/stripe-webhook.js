@@ -52,6 +52,14 @@ console.error('Webhook: checkout session had no client_reference_id, skipping.')
 return res.status(200).json({ received: true, skipped: true });
 }
 
+if (session.metadata?.addon_only === '1') {
+// Bookkeeping bought on its own from the Subscription page: switch the add-on on, change nothing else.
+const upd = { accounting_addon: true, stripe_customer_id: stripeCustomerId };
+const { error: addErr } = await supabase.from('studios').update(upd).eq('id', studioId);
+if (addErr) { console.error('Webhook: add-on switch-on failed', studioId, addErr); return res.status(500).json({ error: 'Failed to switch add-on on' }); }
+return res.status(200).json({ received: true });
+}
+
 const update = { unlocked: true, stripe_customer_id: stripeCustomerId, tier, paid_at: new Date().toISOString() };
 if (session.metadata?.addon === '1') {
 // Bought together with the plan: bookkeeping on (recurring A$110 a month or A$300 a quarter, no discount period).
