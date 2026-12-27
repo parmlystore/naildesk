@@ -42,14 +42,20 @@ export function makeSeed() {
 
   const clients = people.map((p, i) => ({ id: 'c' + i, studio_id: SID, name: p[0], phone: p[1], email: p[2], notes: i === 0 ? 'Prefers short, natural nails.' : i === 3 ? 'Allergic to some acrylic liquids. Use the gentle one.' : null, created_at: iso(-30 + i) }));
 
-  const income = [
-    [-1, 'Gel manicure', 65, 'Card', '4821'], [-2, 'Acrylic infill', 70, 'Cash', null], [-3, 'Acrylic full set', 95, 'Bank transfer', '7733'], [-5, 'Gel pedicure', 80, 'Card', '4821'],
-    [-8, 'Gel manicure', 65, 'Cash', null], [-10, 'Gel removal and new set', 85, 'Card', '4821'], [-35, 'Acrylic full set', 95, 'Card', '4821'], [-38, 'Gel manicure', 65, 'Cash', null], [-41, 'Gel pedicure', 80, 'Bank transfer', '7733'],
-  ].map((r, i) => ({ id: 'i' + i, studio_id: SID, date: shift(r[0]), type: r[1], amount: r[2], method: r[3], last4: r[4], client_name: null, created_at: iso(r[0]) }));
-  const expenses = [
-    [-4, 'Supplies', 'Gel polish and tips', 120, 'Card', '4821'], [-9, 'Rent', 'Studio chair rental', 250, 'Bank transfer', '7733'], [-12, 'Marketing', 'Instagram ads', 40, 'Card', '4821'],
-    [-36, 'Supplies', 'Acrylic powder', 85, 'Card', '4821'], [-40, 'Rent', 'Studio chair rental', 250, 'Bank transfer', '7733'],
-  ].map((r, i) => ({ id: 'e' + i, studio_id: SID, date: shift(r[0]), category: r[1], description: r[2], amount: r[3], method: r[4], last4: r[5], receipt: false, created_at: iso(r[0]) }));
+  // Dates stay inside this month and last month, so the month totals always look busy and profitable.
+  const cur = monthStart(0), prev = monthStart(-1);
+  const inMonth = (n) => { const d = shift(-n); return d < cur ? cur : d; };
+  const prevDay = (n) => { const d = new Date(prev + 'T00:00:00'); d.setDate(d.getDate() + n); return d.toLocaleDateString('en-CA'); };
+  const incRows = [];
+  const kinds = [['Gel manicure', 65, 'Card', '4821'], ['Acrylic full set', 95, 'Card', '4821'], ['Gel removal and new set', 85, 'Bank transfer', '7733'], ['Acrylic infill', 70, 'Cash', null], ['Gel pedicure', 80, 'Card', '4821'], ['Nail art', 25, 'Cash', null]];
+  for (let i = 0; i < 16; i++) { const k = kinds[i % kinds.length]; incRows.push([inMonth(i), ...k]); }
+  for (let i = 0; i < 26; i++) { const k = kinds[(i + 2) % kinds.length]; incRows.push([prevDay(i), ...k]); }
+  const income = incRows.map((r, i) => ({ id: 'i' + i, studio_id: SID, date: r[0], type: r[1], amount: r[2], method: r[3], last4: r[4], client_name: null, created_at: iso(-i) }));
+  const expRows = [
+    [inMonth(4), 'Supplies', 'Gel polish and tips', 120, 'Card', '4821'], [inMonth(9), 'Rent', 'Studio chair rental', 250, 'Bank transfer', '7733'], [inMonth(12), 'Marketing', 'Instagram ads', 40, 'Card', '4821'],
+    [prevDay(3), 'Rent', 'Studio chair rental', 250, 'Bank transfer', '7733'], [prevDay(8), 'Supplies', 'Acrylic powder', 85, 'Card', '4821'], [prevDay(15), 'Supplies', 'Disposable files and wipes', 60, 'Card', '4821'],
+  ];
+  const expenses = expRows.map((r, i) => ({ id: 'e' + i, studio_id: SID, date: r[0], category: r[1], description: r[2], amount: r[3], method: r[4], last4: r[5], receipt: false, created_at: iso(-i) }));
 
   const todos = [
     ['Order gel polish and top coat', 3], ['Post this week\'s nail art on Instagram', 1], ['Pay the studio rent', 6], ['Clean and sterilise tools', 0], ['Send Mia her aftercare tips', null],
