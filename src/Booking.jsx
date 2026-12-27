@@ -142,6 +142,7 @@ setSubmitError('Something went wrong — please try again.');
 setSubmitting(false);
 return;
 }
+fetch('/api/booking-confirm', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reference, email }) }).catch(() => {});
 let moveNote = '';
 if (rescheduleInfo) {
 try {
