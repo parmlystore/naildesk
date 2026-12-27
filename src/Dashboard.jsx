@@ -812,6 +812,7 @@ const [amount, setAmount] = useState('');
 const [date, setDate] = useState(() => new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' }));
 const [method, setMethod] = useState('Card');
 const [last4, setLast4] = useState('');
+const [otherMethod, setOtherMethod] = useState('');
 const [monthSel, setMonthSel] = useState(() => new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' }).slice(0, 7));
 
 async function load() {
@@ -826,14 +827,15 @@ useEffect(() => { load(); }, [studio]);
 
 const needs4 = method === 'Card' || method === 'Bank transfer';
 async function addEntry() {
+const finalMethod = method === 'Other' && otherMethod.trim() ? otherMethod.trim() : method;
 if (!desc || !amount) return;
 const d = date || new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' });
 if (type === 'income') {
-await supabase.from('income').insert({ studio_id: studio.id, date: d, type: desc, amount: Number(amount), method, last4: needs4 && last4 ? last4 : null });
+await supabase.from('income').insert({ studio_id: studio.id, date: d, type: desc, amount: Number(amount), method: finalMethod, last4: needs4 && last4 ? last4 : null });
 } else {
-await supabase.from('expenses').insert({ studio_id: studio.id, date: d, category: desc, amount: Number(amount), method, last4: needs4 && last4 ? last4 : null });
+await supabase.from('expenses').insert({ studio_id: studio.id, date: d, category: desc, amount: Number(amount), method: finalMethod, last4: needs4 && last4 ? last4 : null });
 }
-setLast4('');
+setLast4(''); setOtherMethod('');
 setDesc(''); setAmount('');
 load();
 }
@@ -866,6 +868,7 @@ return (
 <select aria-label="Payment method" value={method} onChange={e => setMethod(e.target.value)}>
 <option>Cash</option><option>Bank transfer</option><option>Card</option><option>Other</option>
 </select>
+{method === 'Other' && <input type="text" maxLength={40} placeholder="Type the payment method" value={otherMethod} onChange={e => setOtherMethod(e.target.value)} style={{maxWidth:200}} />}
 {needs4 && <input type="text" inputMode="numeric" maxLength={4} placeholder={method === 'Card' ? 'Card last 4 digits' : 'Account last 4 digits'} value={last4} onChange={e => setLast4(e.target.value.replace(/\D/g, '').slice(0, 4))} style={{maxWidth:170}} />}
 <input type="number" placeholder="Amount" value={amount} onChange={e => setAmount(e.target.value)} style={{maxWidth:120}} />
 <button className="btn btn-solid" onClick={addEntry}>Add entry</button>
