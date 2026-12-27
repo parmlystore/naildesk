@@ -4,6 +4,8 @@ import Login from './Login.jsx';
 import Dashboard from './Dashboard.jsx';
 import Booking from './Booking.jsx';
 import Manage from './Manage.jsx';
+import { DemoBar } from './demo/DemoBar.jsx';
+import { installDemoFetch } from './demo/mockSupabase.js';
 
 // ── COLOURS ──────────────────────────────────────────────────────
 const C = {
@@ -489,6 +491,11 @@ const [isRecovery, setIsRecovery] = useState(() => typeof window !== 'undefined'
 const __params = new URLSearchParams(window.location.search);
 const __bookingSlug = __params.get('book');
 const __path = window.location.pathname;
+// The public demo (home page, and the Bloom Nails booking page) runs on pretend in-memory data.
+const __bookMatch = __path.match(/^\/book\/([a-zA-Z0-9-]+)/);
+const __demoHome = (__path === '/' || __path === '') && !__params.get('region') && !__bookingSlug;
+const __demoBooking = __bookingSlug === 'bloom-nails' || (__bookMatch && __bookMatch[1] === 'bloom-nails');
+if (__demoHome || __demoBooking) { window.__NAILDESK_DEMO__ = true; installDemoFetch(); }
 
 useEffect(() => {
 supabase.auth.getSession().then(({ data }) => setSession(data.session));
@@ -499,15 +506,19 @@ return () => listener.subscription.unsubscribe();
 }, []);
 
 if (__path.replace(/\/$/, '') === '/manage') { return <Manage />; }
-if (__bookingSlug) { return <Booking slug={__bookingSlug} />; }
+if (__bookingSlug) { return <>{__demoBooking && <DemoBar />}<Booking slug={__bookingSlug} /></>; }
 const __pathMatch = __path.match(/^\/book\/([a-zA-Z0-9-]+)/);
-if (__pathMatch) { return <Booking slug={__pathMatch[1]} />; }
+if (__pathMatch) { return <>{__demoBooking && <DemoBar />}<Booking slug={__pathMatch[1]} /></>; }
 
 if (__path === '/login') {
 if (session === undefined) { return <div style={{padding:40}}>Loading…</div>; }
 if (!session) { return <Login />; }
 return <Dashboard session={session} />;
 }
+
+  if (__demoHome) {
+    return (<><DemoBar /><Dashboard session={{ user: { email: 'demo@naildesk.shop' } }} /></>);
+  }
 
   const studioName = "Bloom Nails";
   const [screen, setScreen] = useState("dashboard");
