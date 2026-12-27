@@ -201,3 +201,7 @@ body { background: #fff; }
 
 .cal-num { min-width: 24px; width: auto; padding: 0 6px; border-radius: 12px; display: inline-block; }
 .cal-cell.firstday { background: #FFFBF0; }
+
+.booking-banner { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 18px 22px; margin-bottom: 20px; background: var(--green-light); border: 1px solid #BFDCCB; border-radius: 10px; }
+.bb-title { font-size: 18px; font-weight: 600; color: var(--green); }
+.bb-sub { font-size: 15px; color: var(--ink-soft); margin-top: 3px; }

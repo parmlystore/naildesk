@@ -313,6 +313,15 @@ return (
 <span className="eyebrow">Overview</span>
 <h1>{greeting}, {studio.name}</h1>
 </div>
+{studio.tier !== 'basic' && studio.booking_slug && (
+<div className="booking-banner">
+<div>
+<div className="bb-title"><span aria-hidden="true">🔗</span> Online booking active</div>
+<div className="bb-sub">Share your booking link. Clients book themselves 24/7.</div>
+</div>
+<a className="btn btn-solid" href={`/book/${studio.booking_slug}`} target="_blank" rel="noopener noreferrer">Try booking page →</a>
+</div>
+)}
 <div className="stat-grid">
 <div className="stat"><div className="num">{stats.todayBookings}</div><div className="lbl">Bookings today</div></div>
 <div className="stat"><div className="num">${stats.monthNet.toFixed(0)}</div><div className="lbl">Net this month</div></div>
