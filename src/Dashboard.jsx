@@ -615,6 +615,8 @@ const [expenses, setExpenses] = useState([]);
 const [type, setType] = useState('income');
 const [desc, setDesc] = useState('');
 const [amount, setAmount] = useState('');
+const [date, setDate] = useState(() => new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' }));
+const [method, setMethod] = useState('Card');
 
 async function load() {
 const [{ data: inc }, { data: exp }] = await Promise.all([
@@ -628,11 +630,11 @@ useEffect(() => { load(); }, [studio]);
 
 async function addEntry() {
 if (!desc || !amount) return;
-const today = new Date().toISOString().slice(0, 10);
+const d = date || new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' });
 if (type === 'income') {
-await supabase.from('income').insert({ studio_id: studio.id, date: today, type: desc, amount: Number(amount) });
+await supabase.from('income').insert({ studio_id: studio.id, date: d, type: desc, amount: Number(amount), method });
 } else {
-await supabase.from('expenses').insert({ studio_id: studio.id, date: today, category: desc, amount: Number(amount) });
+await supabase.from('expenses').insert({ studio_id: studio.id, date: d, category: desc, amount: Number(amount), method });
 }
 setDesc(''); setAmount('');
 load();
@@ -655,15 +657,19 @@ return (
 <option value="income">Income</option>
 <option value="expense">Expense</option>
 </select>
+<input type="date" aria-label="Date" value={date} onChange={e => setDate(e.target.value)} />
 <input type="text" placeholder="Description, e.g. Rent" value={desc} onChange={e => setDesc(e.target.value)} />
+<select aria-label="Payment method" value={method} onChange={e => setMethod(e.target.value)}>
+<option>Card</option><option>Cash</option><option>Bank transfer</option><option>PayID</option><option>Other</option>
+</select>
 <input type="number" placeholder="Amount" value={amount} onChange={e => setAmount(e.target.value)} style={{maxWidth:120}} />
 <button className="btn btn-solid" onClick={addEntry}>Add entry</button>
 </div>
 <table>
-<thead><tr><th>Date</th><th>Description</th><th>Amount</th></tr></thead>
+<thead><tr><th>Date</th><th>Description</th><th>Paid by</th><th>Amount</th></tr></thead>
 <tbody>
 {rows.map((r, i) => (
-<tr key={i}><td>{new Date(r.date).toLocaleDateString('en-AU')}</td><td>{r.label}</td>
+<tr key={i}><td>{new Date(r.date).toLocaleDateString('en-AU')}</td><td>{r.label}</td><td>{r.method || '-'}</td>
 <td className={r.kind === 'income' ? 'amt-in' : 'amt-out'}>{r.kind === 'income' ? '+' : '−'}${Number(r.amount).toFixed(0)}</td></tr>
 ))}
 </tbody>
@@ -725,6 +731,7 @@ onBlur={async e => { const v = e.target.value.trim() || null; if (v !== (r.depos
 function Todo({ studio }) {
 const [rows, setRows] = useState([]);
 const [text, setText] = useState('');
+const [due, setDue] = useState('');
 
 async function load() {
 const { data } = await supabase.from('todos').select('*').eq('studio_id', studio.id).order('created_at');
@@ -734,8 +741,8 @@ useEffect(() => { load(); }, [studio]);
 
 async function addTodo() {
 if (!text) return;
-await supabase.from('todos').insert({ studio_id: studio.id, text });
-setText('');
+await supabase.from('todos').insert({ studio_id: studio.id, text, due_date: due || null });
+setText(''); setDue('');
 load();
 }
 async function toggle(row) {
@@ -748,15 +755,19 @@ return (
 <div className="page-head"><span className="eyebrow">To-do</span><h1>To-do</h1></div>
 <div className="inline-form">
 <input type="text" placeholder="Add a task" value={text} onChange={e => setText(e.target.value)} />
+<input type="date" aria-label="Deadline" title="Deadline" value={due} onChange={e => setDue(e.target.value)} />
 <button className="btn btn-solid" onClick={addTodo}>Add task</button>
 </div>
 <div className="todo-list">
-{rows.map(r => (
+{[...rows].sort((a, b) => (a.done - b.done) || ((a.due_date || '9999') < (b.due_date || '9999') ? -1 : (a.due_date || '9999') > (b.due_date || '9999') ? 1 : 0)).map(r => {
+const overdue = !r.done && r.due_date && r.due_date < new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' });
+return (
 <div className={'todo-item' + (r.done ? ' done' : '')} key={r.id}>
 <input type="checkbox" checked={r.done} onChange={() => toggle(r)} /><span style={{flex:1}}>{r.text}</span>
-<span style={{fontSize:'0.75rem', color:'var(--ink-soft)', flexShrink:0, marginLeft:10}}>{new Date(r.created_at).toLocaleDateString('en-AU')}</span>
+<span style={{fontSize:'0.75rem', color: overdue ? '#b3261e' : 'var(--ink-soft)', fontWeight: overdue ? 600 : 400, flexShrink:0, marginLeft:10}}>{r.due_date ? 'Due ' + new Date(r.due_date + 'T00:00:00').toLocaleDateString('en-AU') : 'No deadline'}</span>
 </div>
-))}
+);
+})}
 {rows.length === 0 && <div className="todo-item">Nothing to do yet.</div>}
 </div>
 </>

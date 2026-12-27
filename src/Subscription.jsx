@@ -12,6 +12,9 @@ export function Subscription({ studio }) {
   const paid = studio.paid_at ? new Date(studio.paid_at) : null;
   const ends = paid ? new Date(paid) : null;
   if (ends) ends.setFullYear(ends.getFullYear() + 5);
+  const started = studio.created_at ? new Date(studio.created_at) : null;
+  const pilotEnds = started ? new Date(started) : null;
+  if (pilotEnds) pilotEnds.setFullYear(pilotEnds.getFullYear() + 5);
   const daysLeft = ends ? Math.ceil((ends - new Date()) / 86400000) : null;
 
   async function addBookkeeping() {
@@ -41,7 +44,10 @@ export function Subscription({ studio }) {
             </p>
           </>
         ) : (
-          <p style={{ margin: 0 }}>Free pilot access. No end date.</p>
+          <>
+            <p style={{ margin: 0 }}>Free pilot access{pilotEnds ? <> until <strong>{fmt(pilotEnds)}</strong></> : ''}</p>
+            <p style={{ color: 'var(--ink-soft)', fontSize: 13, margin: '6px 0 0' }}>Your pilot includes 5 years of access, updates and email support. We will email you before it ends.</p>
+          </>
         )}
       </div>
 

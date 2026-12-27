@@ -1,0 +1,3 @@
+-- To-do deadline; payment method on expenses (income already has "method")
+alter table todos add column if not exists due_date date;
+alter table expenses add column if not exists method text;
