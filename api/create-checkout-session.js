@@ -5,7 +5,21 @@
 // Requires STRIPE_SECRET_KEY as a Vercel environment variable.
 
 import Stripe from 'stripe';
-import { db } from './_lib.js';
+import { db, sydneyToday } from './_lib.js';
+
+// One plain-English line for the Stripe payment page: which months today's bookkeeping payment covers.
+function bookkeepingNote(period) {
+  const [y, m, d] = sydneyToday().split('-').map(Number);
+  const q = period === 'quarter';
+  const mon = (yy, mm) => new Date(Date.UTC(yy, mm - 1, 1)).toLocaleDateString('en-AU', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const span = (yy, mm) => q ? `${mon(yy, mm)} to ${mon(yy, mm + 2)}` : mon(yy, mm);
+  const add = q ? 3 : 1;
+  const nm = m - 1 + add;
+  const ny = y + Math.floor(nm / 12), nmon = (nm % 12) + 1;
+  const nd = Math.min(d, new Date(Date.UTC(ny, nmon, 0)).getUTCDate());
+  const nextDate = new Date(Date.UTC(ny, nmon - 1, nd)).toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  return `Bookkeeping: today's payment is for ${span(y, m)}. Your next bookkeeping bill is on ${nextDate}, for ${span(ny, nmon)}. Cancel any time before then.`;
+}
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
 
@@ -57,6 +71,7 @@ const session = await stripe.checkout.sessions.create({
 mode: 'subscription',
 line_items: [planLine, { price: priceId, quantity: 1 }],
 subscription_data: { metadata: { studioId, tier, addon: '1', period } },
+custom_text: { submit: { message: bookkeepingNote(period) } },
 });
 return res.status(200).json({ url: session.url });
 } catch (e) {
@@ -99,6 +114,7 @@ async function addonOnlyCheckout(req, res, studioId, ownerEmail, period) {
       adaptive_pricing: { enabled: false },
       metadata: { studioId, addon: '1', addon_only: '1' },
       subscription_data: { metadata: { studioId, addon: '1', period } },
+      custom_text: { submit: { message: bookkeepingNote(period) } },
       success_url: `${origin}/login?checkout=addon`,
       cancel_url: `${origin}/login?checkout=cancelled`,
     });
