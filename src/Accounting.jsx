@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from './supabaseClient.js';
+import { paidForLabel, nextBillLabel } from './bookkeepingPeriod.js';
 import { TERMS_VERSION, AGREE_LABEL, MARKETING_LABEL, LEGAL_SECTIONS } from './legalText.js';
 
 export const ADMIN_EMAIL = 'account@ollieconsult.com';
@@ -19,15 +20,6 @@ function monthLabel(iso) {
 }
 
 const fmtDay = iso => new Date(iso).toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' });
-// Which month(s) the last payment covers, from the date it is paid until.
-function coverLabel(untilIso, plan) {
-  const end = new Date(untilIso);
-  end.setDate(end.getDate() - 1);
-  const start = new Date(end.getFullYear(), end.getMonth() - (plan === 'quarter' ? 2 : 0), 1);
-  const f = d => d.toLocaleDateString('en-AU', { month: 'long', year: 'numeric' });
-  return plan === 'quarter' ? `${f(start)} to ${f(end)}` : f(end);
-}
-
 // First days of the last six months, newest first (last month first).
 function recentMonths(n = 6) {
   const out = [];
@@ -314,11 +306,11 @@ export function Accounting({ studio, onOpen }) {
         <p style={{ margin: '0 0 4px', fontSize: 18, fontWeight: 600 }}>Active{studio.accounting_plan ? (studio.accounting_plan === 'quarter' ? ': $300 a quarter' : ': $110 a month') : ''}</p>
         {studio.accounting_paid_until ? (
           <>
-            <p style={{ margin: '0 0 2px' }}>Paid for: <strong>{coverLabel(studio.accounting_paid_until, studio.accounting_plan)}</strong></p>
-            <p style={{ margin: 0 }}>Paid until: <strong>{fmtDay(studio.accounting_paid_until)}</strong>. It renews then, until you cancel.</p>
+            <p style={{ margin: '0 0 2px' }}>Paid for: <strong>{paidForLabel(studio.accounting_paid_until, studio.accounting_plan)}</strong></p>
+            <p style={{ margin: 0 }}>Next bill: <strong>{fmtDay(studio.accounting_paid_until)}</strong>, for <strong>{nextBillLabel(studio.accounting_paid_until, studio.accounting_plan)}</strong>. It renews until you cancel.</p>
             <p className="sub" style={{ margin: '6px 0 0' }}>To cancel, send us a message below before that date.</p>
           </>
-        ) : <p className="sub" style={{ margin: 0 }}>Switched on by us.</p>}
+        ) : <p className="sub" style={{ margin: 0 }}>Free access, switched on by us. No bill will be charged.</p>}
       </div>
 
       <div className="acc-card">

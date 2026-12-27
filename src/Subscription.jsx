@@ -1,13 +1,7 @@
 import React, { useState } from 'react';
+import { paidForLabel, nextBillLabel } from './bookkeepingPeriod.js';
 
 const PLAN_LABEL = { basic: 'Basic', pro: 'Pro' };
-function coverLabel(untilIso, plan) {
-  const end = new Date(untilIso);
-  end.setDate(end.getDate() - 1);
-  const start = new Date(end.getFullYear(), end.getMonth() - (plan === 'quarter' ? 2 : 0), 1);
-  const f = d => d.toLocaleDateString('en-AU', { month: 'long', year: 'numeric' });
-  return plan === 'quarter' ? `${f(start)} to ${f(end)}` : f(end);
-}
 const fmt = d => d.toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' });
 
 export function Subscription({ studio }) {
@@ -80,10 +74,10 @@ export function Subscription({ studio }) {
             <p style={{ margin: '0 0 4px', fontSize: 18, fontWeight: 600 }}>Active{studio.accounting_plan ? (studio.accounting_plan === 'quarter' ? ': $300 a quarter' : ': $110 a month') : ''}</p>
             {studio.accounting_paid_until ? (
               <>
-                <p style={{ margin: '0 0 2px' }}>Paid for: <strong>{coverLabel(studio.accounting_paid_until, studio.accounting_plan)}</strong></p>
-                <p style={{ margin: 0 }}>Paid until: <strong>{fmt(new Date(studio.accounting_paid_until))}</strong>. It renews then, until you cancel.</p>
+                <p style={{ margin: '0 0 2px' }}>Paid for: <strong>{paidForLabel(studio.accounting_paid_until, studio.accounting_plan)}</strong></p>
+                <p style={{ margin: 0 }}>Next bill: <strong>{fmt(new Date(studio.accounting_paid_until))}</strong>, for <strong>{nextBillLabel(studio.accounting_paid_until, studio.accounting_plan)}</strong>. It renews until you cancel.</p>
               </>
-            ) : <p style={{ margin: 0 }}>Switched on by us.</p>}
+            ) : <p style={{ margin: 0 }}>Free access, switched on by us. No bill will be charged.</p>}
             <p style={{ color: 'var(--ink-soft)', fontSize: 15, margin: '8px 0 0' }}>Upload your statements in the Bookkeeping tab. You choose which month each statement is for. To cancel, message us in the Bookkeeping tab before your next billing date.</p>
           </>
         ) : (
