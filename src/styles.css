@@ -198,3 +198,6 @@ body { background: #fff; }
 
 /* Left menu stays in place while the page scrolls (client dashboard and admin console) */
 .sidebar { position: sticky; top: 0; align-self: flex-start; height: 100vh; overflow-y: auto; }
+
+.cal-num { min-width: 24px; width: auto; padding: 0 6px; border-radius: 12px; display: inline-block; }
+.cal-cell.firstday { background: #FFFBF0; }

@@ -347,21 +347,22 @@ Object.values(byDay).forEach(a => a.sort((x, y) => String(x.appointment_time).lo
 const todayStr = ymd(new Date());
 const first = (a) => String(a.client_name || '').split(' ')[0];
 
-function step(dir) { setPicked(null); setCursor(c => mode === 'month' ? new Date(c.getFullYear(), c.getMonth() + dir, 1) : addDaysTo(c, 7 * dir)); }
+function step(dir) { setPicked(null); setCursor(c => addDaysTo(c, (mode === 'month' ? 28 : 7) * dir)); }
 
 let title, body;
 if (mode === 'month') {
-title = cursor.toLocaleDateString('en-AU', { month: 'long', year: 'numeric' });
-const start = mondayOf(new Date(cursor.getFullYear(), cursor.getMonth(), 1));
-const cells = Array.from({ length: 42 }, (_, i) => addDaysTo(start, i));
+const start = mondayOf(cursor);
+const cells = Array.from({ length: 28 }, (_, i) => addDaysTo(start, i));
+const last = cells[27];
+title = `${start.toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })} to ${last.toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' })}`;
 body = (
 <div className="cal-month">
 {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => <div key={d} className="cal-dow">{d}</div>)}
 {cells.map(d => {
 const key = ymd(d); const items = byDay[key] || [];
 return (
-<div key={key} className={'cal-cell' + (d.getMonth() !== cursor.getMonth() ? ' other' : '') + (key === todayStr ? ' today' : '')}>
-<div className="cal-num">{d.getDate()}</div>
+<div key={key} className={'cal-cell' + (d.getDate() === 1 ? ' firstday' : '') + (key === todayStr ? ' today' : '')}>
+<div className="cal-num">{d.getDate() === 1 || key === ymd(cells[0]) ? d.toLocaleDateString('en-AU', { day: 'numeric', month: 'short' }) : d.getDate()}</div>
 {items.slice(0, 3).map(r => <div key={r.id} className={'cal-chip' + (r.kind === 'event' ? ' ev' : '')} onClick={() => setPicked(r)} title={r.service_name || r.title}>{r.kind === 'event' && !r.start_time ? '' : String(r.appointment_time).slice(0, 5)} {r.kind === 'event' ? r.title : first(r)}</div>)}
 {items.length > 3 && <div className="cal-more" onClick={() => setPicked(items[3])}>+{items.length - 3} more</div>}
 </div>
