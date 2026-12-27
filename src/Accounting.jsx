@@ -393,6 +393,13 @@ export function Accounting({ studio, onOpen }) {
 
 // ── Admin console (Leona only; shown when logged in as ADMIN_EMAIL) ──
 export function AdminConsole() {
+  const [page, setPage] = useState('todo');
+  const [allFiles, setAllFiles] = useState([]);
+  const [allMsgs, setAllMsgs] = useState([]);
+  const [docClient, setDocClient] = useState('');
+  const [msgStudio, setMsgStudio] = useState('');
+  const [pw, setPw] = useState('');
+  const [pwNote, setPwNote] = useState('');
   const [studios, setStudios] = useState([]);
   const [periods, setPeriods] = useState([]);
   const [unread, setUnread] = useState({});
@@ -405,7 +412,7 @@ export function AdminConsole() {
 
   async function loadList() {
     const [{ data: s }, { data: p }, { data: m }] = await Promise.all([
-      supabase.from('studios').select('id,name,owner_email,accounting_addon,paid_at,accounting_paid_until').order('created_at', { ascending: false }),
+      supabase.from('studios').select('id,name,owner_email,accounting_addon,accounting_plan,paid_at,accounting_paid_until,created_at').order('created_at', { ascending: false }),
       supabase.from('accounting_periods').select('*').order('month', { ascending: false }).limit(200),
       supabase.from('accounting_messages').select('studio_id').eq('sender', 'client').eq('read_by_admin', false),
     ]);
@@ -486,96 +493,274 @@ export function AdminConsole() {
     setBusy(false);
   }
 
+  async function loadDocs() {
+    const { data } = await supabase.from('accounting_files').select('*').order('created_at', { ascending: false }).limit(400);
+    setAllFiles(data || []);
+  }
+  async function loadMsgs() {
+    const { data } = await supabase.from('accounting_messages').select('*').order('created_at', { ascending: true }).limit(1000);
+    setAllMsgs(data || []);
+  }
+  useEffect(() => {
+    if (page === 'docs') loadDocs();
+    if (page === 'messages') loadMsgs();
+  }, [page]);
+
+  async function readThread(studioId) {
+    setMsgStudio(studioId); setReply('');
+    await supabase.from('accounting_messages').update({ read_by_admin: true }).eq('studio_id', studioId).eq('sender', 'client');
+    loadMsgs(); loadList();
+  }
+  async function sendThreadReply() {
+    const text = reply.trim();
+    if (!text || !msgStudio) return;
+    setBusy(true); setError('');
+    const { error: e } = await supabase.from('accounting_messages').insert({ studio_id: msgStudio, sender: 'admin', body: text });
+    if (e) setError(e.message); else { setReply(''); notify('admin_reply', { studioId: msgStudio }); loadMsgs(); }
+    setBusy(false);
+  }
+  async function changePassword() {
+    setPwNote('');
+    if (pw.length < 8) { setPwNote('Use at least 8 characters.'); return; }
+    const { error: e } = await supabase.auth.updateUser({ password: pw });
+    setPwNote(e ? e.message : 'Password changed.');
+    if (!e) setPw('');
+  }
+
   const queue = periods.filter(p => p.status !== 'done');
   const done = periods.filter(p => p.status === 'done').slice(0, 20);
+  const subscribers = studios.filter(s => s.accounting_addon);
+  const periodsOf = id => periods.filter(p => p.studio_id === id);
+  const totalUnread = Object.values(unread).reduce((a, b) => a + b, 0);
+  const NAV_ADMIN = [
+    ['todo', 'To do', queue.length || ''],
+    ['clients', 'Bookkeeping clients', subscribers.length || ''],
+    ['docs', 'Documents', ''],
+    ['messages', 'Messages', totalUnread || ''],
+    ['studios', 'All studios', ''],
+    ['settings', 'Settings', ''],
+  ];
+  const planLabel = s => s.accounting_plan === 'quarter' ? '$300 a quarter' : s.accounting_plan === 'month' ? '$110 a month' : '—';
+  const shortDate = iso => iso ? new Date(iso).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
+
+  const detail = open && (
+    <div className="acc-card" style={{ marginTop: 24 }}>
+      <h3 className="acc-h" style={{ marginTop: 0 }}>{studioOf(open.studio_id).name} · {monthLabel(open.month)}</h3>
+      <p className="sub" style={{ margin: '0 0 12px' }}>{studioOf(open.studio_id).owner_email}</p>
+      <div style={{ marginBottom: 12 }}>
+        <strong>Client statements (click to download):</strong>{' '}
+        {files.filter(f => f.kind === 'statement').map(f => <a key={f.id} className="link" style={{ marginRight: 12 }} onClick={() => download(f.path)}>{f.filename}</a>)}
+        {files.filter(f => f.kind === 'statement').length === 0 && '—'}
+      </div>
+      <div style={{ marginBottom: 12 }}>
+        <strong>Finished files:</strong>{' '}
+        {files.filter(f => f.kind === 'result').map(f => <a key={f.id} className="link" style={{ marginRight: 12 }} onClick={() => download(f.path)}>{f.filename}</a>)}
+        {files.filter(f => f.kind === 'result').length === 0 && '—'}
+      </div>
+      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 16 }}>
+        <button className="btn btn-outline btn-sm" disabled={busy} onClick={() => setStatus('in_progress')}>Mark in progress</button>
+        <label className="btn btn-outline btn-sm" style={{ cursor: 'pointer' }}>Upload finished file
+          <input type="file" accept=".csv,.pdf,.xlsx" onChange={uploadResult} style={{ display: 'none' }} />
+        </label>
+        <button className="btn btn-solid btn-sm" disabled={busy} onClick={() => setStatus('done')}>Mark done and notify</button>
+      </div>
+      <div className="thread">
+        {messages.map(m => (
+          <div key={m.id} className={'msg ' + (m.sender === 'admin' ? 'mine' : 'theirs')}>
+            <div className="msg-meta">{m.sender} · {new Date(m.created_at).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })}</div>
+            <div>{m.body}</div>
+          </div>
+        ))}
+      </div>
+      <div className="inline-form" style={{ marginTop: 12 }}>
+        <input type="text" placeholder="Reply to client" value={reply} onChange={e => setReply(e.target.value)} />
+        <button className="btn btn-solid" disabled={busy} onClick={sendReply}>Send</button>
+      </div>
+    </div>
+  );
+
+  const threadMsgs = allMsgs.filter(m => m.studio_id === msgStudio);
+  const msgStudios = studios.filter(s => subscribers.includes(s) || allMsgs.some(m => m.studio_id === s.id));
+  const docRows = allFiles.filter(f => !docClient || f.studio_id === docClient);
+  const periodOf = id => periods.find(p => p.id === id);
 
   return (
-    <div className="main" style={{ maxWidth: 980, margin: '0 auto' }}>
-      <div className="page-head">
-        <span className="eyebrow">Admin</span>
-        <h1>Bookkeeping queue</h1>
-        <p className="sub">Signed in as {ADMIN_EMAIL}. <span className="link" onClick={() => supabase.auth.signOut()}>Sign out</span></p>
-      </div>
-      {error && <div className="error-msg">{error}</div>}
+    <div className="app">
+      <nav className="sidebar">
+        <div className="brand">Bookkeeping admin</div>
+        <span className="brand-sub">{ADMIN_EMAIL}</span>
+        {NAV_ADMIN.map(([k, label, badge]) => (
+          <div key={k} className={'nav-item' + (page === k ? ' active' : '')} onClick={() => setPage(k)}>
+            <span style={{ flex: 1 }}>{label}</span>{badge ? <span className="tag low" style={{ background: '#fff', color: 'var(--red)' }}>{badge}</span> : null}
+          </div>
+        ))}
+        <div className="nav-item logout-item" onClick={() => supabase.auth.signOut()}>Log out</div>
+      </nav>
+      <div className="main">
+        {error && <div className="error-msg">{error}</div>}
 
-      <h3 className="acc-h">Waiting for you</h3>
-      <table>
-        <thead><tr><th>Studio</th><th>Client email</th><th>Month</th><th>Status</th><th>Messages</th><th></th></tr></thead>
-        <tbody>
-          {queue.map(p => (
-            <tr key={p.id}>
-              <td>{studioOf(p.studio_id).name}</td><td>{studioOf(p.studio_id).owner_email}</td><td>{monthLabel(p.month)}</td>
-              <td><span className={'tag ' + STATUS[p.status].cls}>{STATUS[p.status].label}</span></td>
-              <td>{unread[p.studio_id] ? <span className="tag low">{unread[p.studio_id]} new</span> : '—'}</td>
-              <td><button className="btn btn-outline btn-sm" onClick={() => openPeriod(p)}>Open</button></td>
-            </tr>
-          ))}
-          {queue.length === 0 && <tr><td colSpan={6}>Nothing waiting.</td></tr>}
-        </tbody>
-      </table>
+        {page === 'todo' && (
+          <>
+            <div className="page-head"><span className="eyebrow">To do</span><h1>Waiting for you</h1><p className="sub">Statements to work on and clients waiting for a reply.</p></div>
+            <table>
+              <thead><tr><th>Studio</th><th>Client email</th><th>Month</th><th>Status</th><th>Messages</th><th></th></tr></thead>
+              <tbody>
+                {queue.map(p => (
+                  <tr key={p.id}>
+                    <td>{studioOf(p.studio_id).name}</td><td>{studioOf(p.studio_id).owner_email}</td><td>{monthLabel(p.month)}</td>
+                    <td><span className={'tag ' + STATUS[p.status].cls}>{STATUS[p.status].label}</span></td>
+                    <td>{unread[p.studio_id] ? <span className="tag low">{unread[p.studio_id]} new</span> : '—'}</td>
+                    <td><button className="btn btn-outline btn-sm" onClick={() => openPeriod(p)}>Open</button></td>
+                  </tr>
+                ))}
+                {queue.length === 0 && <tr><td colSpan={6}>Nothing waiting.</td></tr>}
+              </tbody>
+            </table>
+            {detail}
+            {done.length > 0 && (
+              <>
+                <h3 className="acc-h">Recently done</h3>
+                <table>
+                  <thead><tr><th>Studio</th><th>Month</th><th>Files deleted after</th></tr></thead>
+                  <tbody>{done.map(p => <tr key={p.id}><td>{studioOf(p.studio_id).name}</td><td>{monthLabel(p.month)}</td><td>{p.files_deleted ? 'Deleted' : p.delete_after}</td></tr>)}</tbody>
+                </table>
+              </>
+            )}
+          </>
+        )}
 
-      {open && (
-        <div className="acc-card" style={{ marginTop: 24 }}>
-          <h3 className="acc-h" style={{ marginTop: 0 }}>{studioOf(open.studio_id).name} · {monthLabel(open.month)}</h3>
-          <div style={{ marginBottom: 12 }}>
-            <strong>Client statements (click to download):</strong>{' '}
-            {files.filter(f => f.kind === 'statement').map(f => <a key={f.id} className="link" style={{ marginRight: 12 }} onClick={() => download(f.path)}>{f.filename}</a>)}
-            {files.filter(f => f.kind === 'statement').length === 0 && '—'}
-          </div>
-          <div style={{ marginBottom: 12 }}>
-            <strong>Results:</strong>{' '}
-            {files.filter(f => f.kind === 'result').map(f => <a key={f.id} className="link" style={{ marginRight: 12 }} onClick={() => download(f.path)}>{f.filename}</a>)}
-            {files.filter(f => f.kind === 'result').length === 0 && '—'}
-          </div>
-          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 16 }}>
-            <button className="btn btn-outline btn-sm" disabled={busy} onClick={() => setStatus('in_progress')}>Mark in progress</button>
-            <label className="btn btn-outline btn-sm" style={{ cursor: 'pointer' }}>Upload result file
-              <input type="file" accept=".csv,.pdf,.xlsx" onChange={uploadResult} style={{ display: 'none' }} />
-            </label>
-            <button className="btn btn-solid btn-sm" disabled={busy} onClick={() => setStatus('done')}>Mark done and notify</button>
-          </div>
-          <div className="thread">
-            {messages.map(m => (
-              <div key={m.id} className={'msg ' + (m.sender === 'admin' ? 'mine' : 'theirs')}>
-                <div className="msg-meta">{m.sender} · {new Date(m.created_at).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })}</div>
-                <div>{m.body}</div>
+        {page === 'clients' && (
+          <>
+            <div className="page-head"><span className="eyebrow">Clients</span><h1>Bookkeeping clients</h1><p className="sub">Studios with bookkeeping switched on.</p></div>
+            <table>
+              <thead><tr><th>Studio</th><th>Email</th><th>Plan</th><th>Paid until</th><th>Latest month</th><th></th></tr></thead>
+              <tbody>
+                {subscribers.map(s => {
+                  const last = periodsOf(s.id)[0];
+                  return (
+                    <tr key={s.id}>
+                      <td><strong>{s.name}</strong></td><td>{s.owner_email}</td><td>{planLabel(s)}</td><td>{shortDate(s.accounting_paid_until)}</td>
+                      <td>{last ? <>{monthLabel(last.month)} <span className={'tag ' + STATUS[last.status].cls}>{STATUS[last.status].label}</span></> : 'No statement yet'}</td>
+                      <td style={{ whiteSpace: 'nowrap' }}>
+                        <button className="btn btn-outline btn-sm" onClick={() => { setMsgStudio(s.id); setPage('messages'); readThread(s.id); }}>Message</button>{' '}
+                        <button className="btn btn-outline btn-sm" onClick={() => { setDocClient(s.id); setPage('docs'); }}>Documents</button>
+                      </td>
+                    </tr>
+                  );
+                })}
+                {subscribers.length === 0 && <tr><td colSpan={6}>No bookkeeping clients yet.</td></tr>}
+              </tbody>
+            </table>
+          </>
+        )}
+
+        {page === 'docs' && (
+          <>
+            <div className="page-head"><span className="eyebrow">Documents</span><h1>Documents from clients</h1><p className="sub">Statements clients uploaded, and the finished files you sent back.</p></div>
+            <div className="field" style={{ maxWidth: 320 }}>
+              <label>Client</label>
+              <select value={docClient} onChange={e => setDocClient(e.target.value)}>
+                <option value="">All clients</option>
+                {studios.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+              </select>
+            </div>
+            <table>
+              <thead><tr><th>Client</th><th>Month</th><th>Type</th><th>File</th><th>Uploaded</th></tr></thead>
+              <tbody>
+                {docRows.map(f => {
+                  const per = periodOf(f.period_id);
+                  return (
+                    <tr key={f.id}>
+                      <td>{studioOf(f.studio_id).name}</td><td>{per ? monthLabel(per.month) : '—'}</td>
+                      <td><span className={'tag ' + (f.kind === 'result' ? 'ok' : 'amber')}>{f.kind === 'result' ? 'Finished' : 'Client statement'}</span></td>
+                      <td><a className="link" onClick={() => download(f.path)}>{f.filename}</a></td>
+                      <td>{shortDate(f.created_at)}</td>
+                    </tr>
+                  );
+                })}
+                {docRows.length === 0 && <tr><td colSpan={5}>No documents yet.</td></tr>}
+              </tbody>
+            </table>
+          </>
+        )}
+
+        {page === 'messages' && (
+          <>
+            <div className="page-head"><span className="eyebrow">Messages</span><h1>Client messages</h1></div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(200px, 280px) 1fr', gap: 18, alignItems: 'start' }}>
+              <div className="todo-list">
+                {msgStudios.map(s => (
+                  <div key={s.id} className="todo-item" style={{ cursor: 'pointer', background: msgStudio === s.id ? 'var(--pink-light)' : undefined }} onClick={() => readThread(s.id)}>
+                    <span style={{ flex: 1 }}><strong>{s.name}</strong><br /><span className="sub" style={{ fontSize: 13 }}>{s.owner_email}</span></span>
+                    {unread[s.id] ? <span className="tag low">{unread[s.id]}</span> : null}
+                  </div>
+                ))}
+                {msgStudios.length === 0 && <div className="todo-item">No clients yet.</div>}
               </div>
-            ))}
-          </div>
-          <div className="inline-form" style={{ marginTop: 12 }}>
-            <input type="text" placeholder="Reply to client" value={reply} onChange={e => setReply(e.target.value)} />
-            <button className="btn btn-solid" disabled={busy} onClick={sendReply}>Send</button>
-          </div>
-        </div>
-      )}
+              <div>
+                {!msgStudio ? <p className="sub">Choose a client on the left.</p> : (
+                  <>
+                    <h3 className="acc-h" style={{ marginTop: 0 }}>{studioOf(msgStudio).name} <span className="sub" style={{ fontSize: 14 }}>{studioOf(msgStudio).owner_email}</span></h3>
+                    <div className="thread">
+                      {threadMsgs.map(m => (
+                        <div key={m.id} className={'msg ' + (m.sender === 'admin' ? 'mine' : 'theirs')}>
+                          <div className="msg-meta">{m.sender === 'admin' ? 'You' : m.sender} · {new Date(m.created_at).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })}</div>
+                          <div>{m.body}</div>
+                        </div>
+                      ))}
+                      {threadMsgs.length === 0 && <div className="msg theirs">No messages yet.</div>}
+                    </div>
+                    <div className="inline-form" style={{ marginTop: 12 }}>
+                      <input type="text" placeholder="Reply to client" value={reply} onChange={e => setReply(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') sendThreadReply(); }} />
+                      <button className="btn btn-solid" disabled={busy} onClick={sendThreadReply}>Send</button>
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+          </>
+        )}
 
-      <h3 className="acc-h">Customers and add-on</h3>
-      <table>
-        <thead><tr><th>Studio</th><th>Email</th><th>Bookkeeping</th><th>Paid until</th><th></th></tr></thead>
-        <tbody>
-          {studios.map(s => (
-            <tr key={s.id}>
-              <td>{s.name}</td><td>{s.owner_email}</td>
-              <td><span className={'tag ' + (s.accounting_addon ? 'ok' : 'done')}>{s.accounting_addon ? 'On' : 'Off'}</span></td>
-              <td>{s.accounting_paid_until ? new Date(s.accounting_paid_until).toLocaleDateString('en-AU') : '—'}</td>
-              <td><button className="btn btn-outline btn-sm" onClick={() => toggleAddon(s)}>{s.accounting_addon ? 'Turn off' : 'Turn on'}</button></td>
-            </tr>
-          ))}
-          {studios.length === 0 && <tr><td colSpan={5}>No customers yet.</td></tr>}
-        </tbody>
-      </table>
+        {page === 'studios' && (
+          <>
+            <div className="page-head"><span className="eyebrow">Studios</span><h1>All studios</h1><p className="sub">Switch bookkeeping on or off by hand, for example for a free pilot.</p></div>
+            <table>
+              <thead><tr><th>Studio</th><th>Email</th><th>Joined</th><th>Bookkeeping</th><th></th></tr></thead>
+              <tbody>
+                {studios.map(s => (
+                  <tr key={s.id}>
+                    <td>{s.name}</td><td>{s.owner_email}</td><td>{shortDate(s.created_at)}</td>
+                    <td><span className={'tag ' + (s.accounting_addon ? 'ok' : 'done')}>{s.accounting_addon ? 'On' : 'Off'}</span></td>
+                    <td><button className="btn btn-outline btn-sm" onClick={() => toggleAddon(s)}>{s.accounting_addon ? 'Turn off' : 'Turn on'}</button></td>
+                  </tr>
+                ))}
+                {studios.length === 0 && <tr><td colSpan={5}>No studios yet.</td></tr>}
+              </tbody>
+            </table>
+          </>
+        )}
 
-      {done.length > 0 && (
-        <>
-          <h3 className="acc-h">Recently done</h3>
-          <table>
-            <thead><tr><th>Studio</th><th>Month</th><th>Delete files after</th></tr></thead>
-            <tbody>
-              {done.map(p => <tr key={p.id}><td>{studioOf(p.studio_id).name}</td><td>{monthLabel(p.month)}</td><td>{p.files_deleted ? 'Deleted' : p.delete_after}</td></tr>)}
-            </tbody>
-          </table>
-        </>
-      )}
+        {page === 'settings' && (
+          <>
+            <div className="page-head"><span className="eyebrow">Settings</span><h1>Admin settings</h1></div>
+            <div className="settings-card">
+              <div className="settings-card-head">Your account</div>
+              <p style={{ margin: '0 0 6px' }}>Signed in as <strong>{ADMIN_EMAIL}</strong></p>
+              <p className="sub" style={{ margin: 0 }}>Notices (uploads, messages) are sent to this address. Clients' replies come here too.</p>
+            </div>
+            <div className="settings-card" style={{ marginTop: 18 }}>
+              <div className="settings-card-head">Change password</div>
+              <div className="field" style={{ maxWidth: 320 }}><label>New password</label><input type="password" value={pw} onChange={e => setPw(e.target.value)} /></div>
+              <button className="btn btn-solid" onClick={changePassword}>Change password</button>
+              {pwNote && <p style={{ margin: '10px 0 0' }}>{pwNote}</p>}
+            </div>
+            <div className="settings-card" style={{ marginTop: 18 }}>
+              <div className="settings-card-head">How it works</div>
+              <p className="sub" style={{ margin: 0 }}>Bookkeeping is $110 a month or $300 a quarter. Ready within 5 business days of a complete statement. Client files are deleted 90 days after you mark a month done. Bookkeeping only: no tax, GST or BAS advice.</p>
+            </div>
+          </>
+        )}
+      </div>
     </div>
   );
 }
