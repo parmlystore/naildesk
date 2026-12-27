@@ -812,6 +812,7 @@ const [amount, setAmount] = useState('');
 const [date, setDate] = useState(() => new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' }));
 const [method, setMethod] = useState('Card');
 const [last4, setLast4] = useState('');
+const [monthSel, setMonthSel] = useState(() => new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' }).slice(0, 7));
 
 async function load() {
 const [{ data: inc }, { data: exp }] = await Promise.all([
@@ -837,12 +838,17 @@ setDesc(''); setAmount('');
 load();
 }
 
-const rows = [
+const allRows = [
 ...income.map(r => ({ ...r, kind: 'income', label: r.type })),
 ...expenses.map(r => ({ ...r, kind: 'expense', label: r.category })),
 ].sort((a, b) => new Date(b.date) - new Date(a.date));
-
-const total = income.reduce((s, r) => s + Number(r.amount), 0) - expenses.reduce((s, r) => s + Number(r.amount), 0);
+const thisMonth = new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' }).slice(0, 7);
+const monthList = Array.from(new Set([thisMonth, ...allRows.map(r => String(r.date).slice(0, 7))])).sort().reverse();
+const monthName = ym => new Date(ym + '-01T00:00:00').toLocaleDateString('en-AU', { month: 'long', year: 'numeric' });
+const rows = monthSel === 'all' ? allRows : allRows.filter(r => String(r.date).slice(0, 7) === monthSel);
+const inc = rows.filter(r => r.kind === 'income').reduce((t, r) => t + Number(r.amount), 0);
+const exp = rows.filter(r => r.kind === 'expense').reduce((t, r) => t + Number(r.amount), 0);
+const total = inc - exp;
 
 return (
 <>
@@ -864,6 +870,18 @@ return (
 <input type="number" placeholder="Amount" value={amount} onChange={e => setAmount(e.target.value)} style={{maxWidth:120}} />
 <button className="btn btn-solid" onClick={addEntry}>Add entry</button>
 </div>
+<div className="field" style={{maxWidth:260}}>
+<label>Month</label>
+<select value={monthSel} onChange={e => setMonthSel(e.target.value)}>
+{monthList.map(m => <option key={m} value={m}>{monthName(m)}</option>)}
+<option value="all">All months</option>
+</select>
+</div>
+<div className="stat-grid" style={{marginBottom:18, gridTemplateColumns:'repeat(3, 1fr)'}}>
+<div className="stat"><div className="num" style={{color:'var(--green)'}}>${inc.toFixed(0)}</div><div className="lbl">Income</div></div>
+<div className="stat"><div className="num" style={{color:'var(--red)'}}>${exp.toFixed(0)}</div><div className="lbl">Expenses</div></div>
+<div className="stat"><div className="num">${total.toFixed(0)}</div><div className="lbl">Net total, {monthSel === 'all' ? 'all months' : monthName(monthSel)}</div></div>
+</div>
 <table>
 <thead><tr><th>Date</th><th>Description</th><th>Paid by</th><th>Amount</th></tr></thead>
 <tbody>
@@ -873,9 +891,6 @@ return (
 ))}
 </tbody>
 </table>
-<div className="stat-grid" style={{marginTop:18, marginBottom:0}}>
-<div className="stat"><div className="num">${total.toFixed(0)}</div><div className="lbl">Net total</div></div>
-</div>
 </>
 );
 }
