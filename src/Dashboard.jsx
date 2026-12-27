@@ -946,8 +946,8 @@ return (
 {rows.map(r => (
 <div className="price-row" key={r.id}>
 <div><div className="pname">{r.name}</div>{r.duration_mins && <span className="pmeta">{r.duration_mins} min</span>}
-<input type="text" defaultValue={r.details || ''} placeholder="Add details (optional)" style={{display:'block', marginTop:6, width:'100%', maxWidth:460, fontSize:15, padding:'7px 10px', border:'1px solid var(--border)', borderRadius:6, fontFamily:'inherit', background:'transparent'}}
-onBlur={async e => { const v = e.target.value.trim() || null; if (v !== (r.details || null)) { await supabase.from('services').update({ details: v }).eq('id', r.id); load(); } }} /></div>
+{r.details && <div className="sub" style={{fontSize:14, marginTop:4, maxWidth:460}}>{r.details}</div>}
+</div>
 <div className="pval">${Number(r.price).toFixed(0)} <span style={{fontSize:13, fontWeight:500, color:'var(--ink-soft)'}}>AUD</span></div>
 </div>
 ))}
