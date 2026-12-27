@@ -23,13 +23,24 @@ export default async function handler(req, res) {
         const { data: last } = await db.from('accounting_messages').select('body').eq('studio_id', studio.id).eq('sender', 'client').order('created_at', { ascending: false }).limit(1).maybeSingle();
         if (last?.body) detail = `<p style="background:#F7F1E5;border-radius:8px;padding:12px 14px;margin:14px 0"><strong>Their message:</strong><br>${esc(last.body).replace(/\n/g, '<br>')}</p>`;
       }
+      let links = '';
+      if (kind === 'client_upload' && month) {
+        const { data: per } = await db.from('accounting_periods').select('id').eq('studio_id', studio.id).eq('month', month).maybeSingle();
+        const { data: fl } = per ? await db.from('accounting_files').select('path,filename').eq('period_id', per.id).eq('kind', 'statement').order('created_at', { ascending: false }).limit(5) : { data: [] };
+        const items = [];
+        for (const f of fl || []) {
+          const { data: u } = await db.storage.from('accounting').createSignedUrl(f.path, 7 * 86400);
+          if (u?.signedUrl) items.push(`<li><a href="${u.signedUrl}">${esc(f.filename)}</a></li>`);
+        }
+        if (items.length) links = `<p><strong>Statement files (download links, valid for 7 days):</strong></p><ul>${items.join('')}</ul>`;
+      }
       const what = kind === 'client_upload' ? `uploaded their ${month ? monthName(month) : ''} statement` : 'sent you a message';
       const subject = kind === 'client_upload'
         ? `[Bookkeeping] ${studio.name} uploaded ${month ? monthName(month) : 'a statement'}`
         : `[Bookkeeping] ${studio.name} sent a message`;
       const info = `<p><strong>${esc(studio.name)}</strong> ${what}.</p>
-        <p>Studio: <strong>${esc(studio.name)}</strong><br>${contact ? 'Contact: ' + esc(contact) + '<br>' : ''}Email: <a href="mailto:${esc(studio.owner_email)}">${esc(studio.owner_email)}</a>${phone ? '<br>Phone: ' + esc(phone) : ''}</p>${detail}
-        <p>To reply or download the file: sign in at <a href="${APP_URL}/login">${APP_URL}/login</a> with ${esc(ADMIN_EMAIL)}. You will see the admin console. You can also reply to this client directly at ${esc(studio.owner_email)}.</p>`;
+        <p>Studio: <strong>${esc(studio.name)}</strong><br>${contact ? 'Contact: ' + esc(contact) + '<br>' : ''}Email: <a href="mailto:${esc(studio.owner_email)}">${esc(studio.owner_email)}</a>${phone ? '<br>Phone: ' + esc(phone) : ''}</p>${detail}${links}
+        <p>To reply or send the finished file: sign in at <a href="${APP_URL}/login">${APP_URL}/login</a> with ${esc(ADMIN_EMAIL)}. You will see the admin console. You can also reply to this client directly at ${esc(studio.owner_email)}.</p>`;
       await sendEmail(ADMIN_EMAIL, subject, wrap(subject, info), { replyTo: studio.owner_email });
       return res.status(200).json({ ok: true });
     }
