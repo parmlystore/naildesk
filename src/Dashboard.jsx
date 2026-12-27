@@ -330,6 +330,103 @@ return (
 );
 }
 
+const pad2 = n => String(n).padStart(2, '0');
+const ymd = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+const mondayOf = d => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
+const addDaysTo = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const timeMins = t => { const [h, m] = String(t).split(':'); return Number(h) * 60 + Number(m || 0); };
+
+function CalendarView({ rows, events, mode, onDeleteEvent }) {
+const [cursor, setCursor] = useState(() => new Date());
+const [picked, setPicked] = useState(null);
+const live = rows.filter(r => r.status !== 'cancelled');
+const byDay = {};
+live.forEach(r => { (byDay[r.appointment_date] = byDay[r.appointment_date] || []).push(r); });
+(events || []).forEach(ev => { (byDay[ev.event_date] = byDay[ev.event_date] || []).push({ ...ev, kind: 'event', appointment_time: ev.start_time || '00:00:00', client_name: ev.title }); });
+Object.values(byDay).forEach(a => a.sort((x, y) => String(x.appointment_time).localeCompare(String(y.appointment_time))));
+const todayStr = ymd(new Date());
+const first = (a) => String(a.client_name || '').split(' ')[0];
+
+function step(dir) { setPicked(null); setCursor(c => mode === 'month' ? new Date(c.getFullYear(), c.getMonth() + dir, 1) : addDaysTo(c, 7 * dir)); }
+
+let title, body;
+if (mode === 'month') {
+title = cursor.toLocaleDateString('en-AU', { month: 'long', year: 'numeric' });
+const start = mondayOf(new Date(cursor.getFullYear(), cursor.getMonth(), 1));
+const cells = Array.from({ length: 42 }, (_, i) => addDaysTo(start, i));
+body = (
+<div className="cal-month">
+{['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => <div key={d} className="cal-dow">{d}</div>)}
+{cells.map(d => {
+const key = ymd(d); const items = byDay[key] || [];
+return (
+<div key={key} className={'cal-cell' + (d.getMonth() !== cursor.getMonth() ? ' other' : '') + (key === todayStr ? ' today' : '')}>
+<div className="cal-num">{d.getDate()}</div>
+{items.slice(0, 3).map(r => <div key={r.id} className={'cal-chip' + (r.kind === 'event' ? ' ev' : '')} onClick={() => setPicked(r)} title={r.service_name || r.title}>{r.kind === 'event' && !r.start_time ? '' : String(r.appointment_time).slice(0, 5)} {r.kind === 'event' ? r.title : first(r)}</div>)}
+{items.length > 3 && <div className="cal-more" onClick={() => setPicked(items[3])}>+{items.length - 3} more</div>}
+</div>
+);
+})}
+</div>
+);
+} else {
+const start = mondayOf(cursor);
+const days = Array.from({ length: 7 }, (_, i) => addDaysTo(start, i));
+const end = addDaysTo(start, 6);
+title = `${start.toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })} to ${end.toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' })}`;
+const startH = 8, endH = 20, px = 48;
+const hours = Array.from({ length: endH - startH }, (_, i) => startH + i);
+body = (
+<div className="cal-week">
+<div className="cal-week-head"><div />{days.map(d => <div key={ymd(d)} className={'cal-dow' + (ymd(d) === todayStr ? ' today' : '')}>{d.toLocaleDateString('en-AU', { weekday: 'short' })} {d.getDate()}</div>)}</div>
+<div className="cal-week-body" style={{ height: hours.length * px }}>
+<div className="cal-hours">{hours.map(h => <div key={h} style={{ height: px }}>{pad2(h)}:00</div>)}</div>
+{days.map(d => (
+<div key={ymd(d)} className={'cal-col' + (ymd(d) === todayStr ? ' today' : '')}>
+{hours.map(h => <div key={h} className="cal-line" style={{ height: px }} />)}
+{(byDay[ymd(d)] || []).map(r => {
+const top = Math.max(0, (timeMins(r.appointment_time) - startH * 60) * px / 60);
+const dur = r.kind === 'event' ? (r.end_time && r.start_time ? timeMins(r.end_time) - timeMins(r.start_time) : 60) : (r.duration_mins || 60);
+const h = Math.max(24, dur * px / 60 - 2);
+return <div key={r.id} className={'cal-event' + (r.kind === 'event' ? ' ev' : '')} style={{ top, height: h }} onClick={() => setPicked(r)}><strong>{String(r.appointment_time).slice(0, 5)}</strong> {r.kind === 'event' ? r.title : first(r)}<div>{r.kind === 'event' ? (r.notes || '') : r.service_name}</div></div>;
+})}
+</div>
+))}
+</div>
+</div>
+);
+}
+
+return (
+<div className="cal">
+<div className="cal-bar">
+<button className="btn btn-outline btn-sm" onClick={() => step(-1)} aria-label="Previous">‹</button>
+<button className="btn btn-outline btn-sm" onClick={() => { setCursor(new Date()); setPicked(null); }}>Today</button>
+<button className="btn btn-outline btn-sm" onClick={() => step(1)} aria-label="Next">›</button>
+<span className="cal-title">{title}</span>
+</div>
+{body}
+{picked && picked.kind === 'event' && (
+<div className="cal-detail">
+<div style={{ display: 'flex', justifyContent: 'space-between' }}><strong style={{ fontSize: 18 }}>{picked.title}</strong><a className="link" onClick={() => setPicked(null)} style={{ cursor: 'pointer' }}>Close</a></div>
+<div>{new Date(picked.event_date + 'T00:00:00').toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long' })}{picked.start_time ? ' · ' + String(picked.start_time).slice(0, 5) + (picked.end_time ? ' to ' + String(picked.end_time).slice(0, 5) : '') : ' · All day'}</div>
+{picked.notes && <div>{picked.notes}</div>}
+<button type="button" className="btn btn-outline btn-sm" style={{ marginTop: 8 }} onClick={() => { onDeleteEvent(picked.id); setPicked(null); }}>Delete event</button>
+</div>
+)}
+{picked && picked.kind !== 'event' && (
+<div className="cal-detail">
+<div style={{ display: 'flex', justifyContent: 'space-between' }}><strong style={{ fontSize: 18 }}>{picked.client_name}</strong><a className="link" onClick={() => setPicked(null)} style={{ cursor: 'pointer' }}>Close</a></div>
+<div>{picked.service_name} · {new Date(picked.appointment_date + 'T00:00:00').toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long' })} at {String(picked.appointment_time).slice(0, 5)} ({picked.duration_mins || 60} min) · ${Number(picked.price).toFixed(0)}</div>
+{picked.client_phone && <div>{picked.client_phone}</div>}
+{picked.client_email && <div>{picked.client_email}</div>}
+<div className="sub" style={{ fontSize: 13 }}>Ref {picked.reference} · Deposit {picked.deposit_paid ? 'paid' : 'not paid'}</div>
+</div>
+)}
+</div>
+);
+}
+
 function Bookings({ studio }) {
 const [rows, setRows] = useState([]);
 const [services, setServices] = useState([]);
@@ -342,17 +439,35 @@ const [newApptClientName, setNewApptClientName] = useState('');
 const [newApptClientPhone, setNewApptClientPhone] = useState('');
 const [newApptClientEmail, setNewApptClientEmail] = useState('');
 const [addApptError, setAddApptError] = useState('');
+const [view, setView] = useState('month');
+const [events, setEvents] = useState([]);
+const [showAddEvent, setShowAddEvent] = useState(false);
+const [evTitle, setEvTitle] = useState('');
+const [evDate, setEvDate] = useState(() => new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' }));
+const [evStart, setEvStart] = useState('');
+const [evEnd, setEvEnd] = useState('');
+const [evNotes, setEvNotes] = useState('');
 
 async function load() {
-const [{ data: appts }, { data: svc }] = await Promise.all([
+const [{ data: appts }, { data: svc }, { data: evs }] = await Promise.all([
 supabase.from('appointments').select('*').eq('studio_id', studio.id).order('appointment_date', { ascending: false }).order('appointment_time'),
 supabase.from('services').select('*').eq('studio_id', studio.id).order('created_at'),
+supabase.from('calendar_events').select('*').eq('studio_id', studio.id),
 ]);
+setEvents(evs || []);
 setRows(appts || []);
 setServices(svc || []);
 if (!newApptServiceId && svc && svc.length) setNewApptServiceId(svc[0].id);
 }
 useEffect(() => { load(); }, [studio]);
+
+async function addEvent() {
+if (!evTitle.trim() || !evDate) return;
+await supabase.from('calendar_events').insert({ studio_id: studio.id, title: evTitle.trim(), event_date: evDate, start_time: evStart || null, end_time: evEnd || null, notes: evNotes.trim() || null });
+setEvTitle(''); setEvStart(''); setEvEnd(''); setEvNotes(''); setShowAddEvent(false);
+load();
+}
+async function deleteEvent(id) { await supabase.from('calendar_events').delete().eq('id', id); load(); }
 
 async function addManualAppt() {
 if (!newApptClientName || !newApptDate || !newApptTime) return;
@@ -383,7 +498,8 @@ return (
 <div className="page-head" style={{display:'flex', justifyContent:'space-between', alignItems:'flex-start'}}>
 <div><span className="eyebrow">Bookings</span><h1>Appointments</h1></div>
 <div style={{display:'flex', gap:10, alignItems:'flex-start', flexWrap:'wrap', justifyContent:'flex-end'}}>
-<button className="btn btn-outline" style={{padding:'14px 22px', fontSize:16}} onClick={() => setShowAddAppt(true)}>+ Manual</button>
+<button className="btn btn-outline" style={{padding:'14px 22px', fontSize:16}} onClick={() => { setShowAddAppt(true); setShowAddEvent(false); }}>+ Manual</button>
+<button className="btn btn-outline" style={{padding:'14px 22px', fontSize:16}} onClick={() => { setShowAddEvent(true); setShowAddAppt(false); }}>+ Add event</button>
 {studio.tier === 'basic' ? (
 <span className="sub" style={{fontSize: '0.92rem'}}>Online booking is on the Pro plan.</span>
 ) : (
@@ -394,6 +510,23 @@ return (
 )}
 </div>
 </div>
+{showAddEvent && (
+<div className="manual-form">
+<div className="field"><label>Event title</label><input value={evTitle} onChange={e => setEvTitle(e.target.value)} placeholder="e.g. Dentist, supplier visit, day off" /></div>
+<div className="two-col">
+<div className="field"><label>Date</label><input type="date" value={evDate} onChange={e => setEvDate(e.target.value)} /></div>
+<div className="field"><label>Start (leave blank for all day)</label><input type="time" value={evStart} onChange={e => setEvStart(e.target.value)} /></div>
+</div>
+<div className="two-col">
+<div className="field"><label>End</label><input type="time" value={evEnd} onChange={e => setEvEnd(e.target.value)} /></div>
+<div className="field"><label>Notes (optional)</label><input value={evNotes} onChange={e => setEvNotes(e.target.value)} /></div>
+</div>
+<div style={{display:'flex', gap:10, justifyContent:'flex-end'}}>
+<button className="btn btn-outline" onClick={() => setShowAddEvent(false)}>Cancel</button>
+<button className="btn btn-solid" disabled={!evTitle.trim()} onClick={addEvent}>Add event</button>
+</div>
+</div>
+)}
 {showAddAppt && (
 <div className="manual-form">
 <div className="two-col">
@@ -413,7 +546,11 @@ return (
 </div>
 </div>
 )}
-<table>
+<div className="view-toggle">
+{[['month', 'Month'], ['week', 'Week'], ['list', 'List']].map(([k, l]) => <button key={k} type="button" className={view === k ? 'on' : ''} onClick={() => setView(k)}>{l}</button>)}
+</div>
+{view !== 'list' && <CalendarView rows={rows} events={events} mode={view} onDeleteEvent={deleteEvent} />}
+{view === 'list' && <table>
 <thead><tr><th>Date</th><th>Time</th><th>Service</th><th>Client</th><th>Price</th><th>Deposit</th><th>Status</th></tr></thead>
 <tbody>
 {rows.map(r => (
@@ -421,7 +558,7 @@ return (
 ))}
 {rows.length === 0 && <tr><td colSpan={6}>No bookings yet.</td></tr>}
 </tbody>
-</table>
+</table>}
 </>
 );
 }
@@ -767,16 +904,17 @@ return (
 <div className="inline-form" style={{alignItems:'flex-end'}}>
 <div className="field" style={{margin:0, flex:1, minWidth:200}}><label>Service name</label><input type="text" placeholder="e.g. Gel manicure" value={name} onChange={e => setName(e.target.value)} /></div>
 <div className="field" style={{margin:0, width:150}}><label>Duration (mins)</label><input type="number" placeholder="60" value={duration} onChange={e => setDuration(e.target.value)} /></div>
-<div className="field" style={{margin:0, width:120}}><label>Price ($)</label><input type="number" placeholder="65" value={price} onChange={e => setPrice(e.target.value)} /></div>
+<div className="field" style={{margin:0, width:120}}><label>Price (AUD)</label><input type="number" placeholder="65" value={price} onChange={e => setPrice(e.target.value)} /></div>
 <button className="btn btn-solid" style={{padding:'12px 24px'}} onClick={addService}>Add service</button>
 </div>
 <p className="sub" style={{margin:'4px 0 16px'}}>Deposits are set once for your whole studio in Booking settings.</p>
 <div className="price-sheet">
 <h2 style={{fontFamily:'var(--fd)', fontWeight:600, marginBottom:20}}>{studio.name}</h2>
+<div className="price-row price-head"><div>Service</div><div>Price (AUD)</div></div>
 {rows.map(r => (
 <div className="price-row" key={r.id}>
 <div><div className="pname">{r.name}</div>{r.duration_mins && <span className="pmeta">{r.duration_mins} min</span>}</div>
-<div className="pval">${Number(r.price).toFixed(0)}</div>
+<div className="pval">${Number(r.price).toFixed(0)} <span style={{fontSize:13, fontWeight:500, color:'var(--ink-soft)'}}>AUD</span></div>
 </div>
 ))}
 {rows.length === 0 && <p className="sub">No services yet. Add one above.</p>}
