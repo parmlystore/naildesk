@@ -29,12 +29,12 @@ export default async function handler(req, res) {
     deposit = `<p><strong>Deposit of $${esc(Number(bs.deposit_amount).toFixed(0))} requested.</strong><br>${bs.bank_account_name ? 'Account name: ' + esc(bs.bank_account_name) + '<br>' : ''}${bs.bank_bsb ? 'BSB: ' + esc(bs.bank_bsb) + '<br>' : ''}${bs.bank_account_number ? 'Account no: ' + esc(bs.bank_account_number) + '<br>' : ''}Reference: <strong>${esc(a.reference)}</strong></p>`;
   }
   const note = bs?.custom_message ? `<p>${esc(bs.custom_message)}</p>` : '';
-  const manage = `${APP_URL}/book/${encodeURIComponent(studio.booking_slug)}`;
+  const manage = `${APP_URL}/manage?ref=${encodeURIComponent(a.reference)}&e=${encodeURIComponent(a.client_email)}`;
   const body = `<p>Hi ${esc(a.client_name)},</p>
     <p>Your booking is confirmed.</p>
     <p><strong>${esc(a.service_name)}</strong><br>${esc(when)}<br>${esc(studio.name)}</p>
     <p>Booking reference: <strong>${esc(a.reference)}</strong></p>${deposit}${note}
-    <p>To cancel or change your booking, go to <a href="${manage}">${esc(manage)}</a> and use your reference and this email address.</p>`;
+    <p>To cancel or change your booking, <a href="${manage}">use this link</a>.</p>`;
 
   const out = { client: false, owner: false };
   try {
