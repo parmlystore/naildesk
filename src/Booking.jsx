@@ -186,6 +186,7 @@ style={{display:'flex', justifyContent:'space-between', alignItems:'center', pad
 <div>
 <div style={{fontWeight:500}}>{s.name}</div>
 <div style={{fontSize:'0.78rem', color:'var(--ink-soft)'}}>{s.duration_mins} min</div>
+{s.details && <div style={{fontSize:'0.82rem', color:'var(--ink-soft)', marginTop:3, maxWidth:420}}>{s.details}</div>}
 </div>
 <div style={{fontFamily:'var(--fd)', fontWeight:500}}>${Number(s.price).toFixed(0)}</div>
 </div>

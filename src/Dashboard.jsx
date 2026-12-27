@@ -885,6 +885,7 @@ const [rows, setRows] = useState([]);
 const [name, setName] = useState('');
 const [price, setPrice] = useState('');
 const [duration, setDuration] = useState('');
+const [details, setDetails] = useState('');
 
 async function load() {
 const { data } = await supabase.from('services').select('*').eq('studio_id', studio.id).order('created_at');
@@ -894,8 +895,8 @@ useEffect(() => { load(); }, [studio]);
 
 async function addService() {
 if (!name || !price) return;
-await supabase.from('services').insert({ studio_id: studio.id, name, price: Number(price), duration_mins: duration ? Number(duration) : 60 });
-setName(''); setPrice(''); setDuration('');
+await supabase.from('services').insert({ studio_id: studio.id, name, price: Number(price), duration_mins: duration ? Number(duration) : 60, details: details.trim() || null });
+setName(''); setPrice(''); setDuration(''); setDetails('');
 load();
 }
 
@@ -906,6 +907,7 @@ return (
 <div className="field" style={{margin:0, flex:1, minWidth:200}}><label>Service name</label><input type="text" placeholder="e.g. Gel manicure" value={name} onChange={e => setName(e.target.value)} /></div>
 <div className="field" style={{margin:0, width:150}}><label>Duration (mins)</label><input type="number" placeholder="60" value={duration} onChange={e => setDuration(e.target.value)} /></div>
 <div className="field" style={{margin:0, width:120}}><label>Price (AUD)</label><input type="number" placeholder="65" value={price} onChange={e => setPrice(e.target.value)} /></div>
+<div className="field" style={{margin:0, flexBasis:'100%'}}><label>Details (optional)</label><input type="text" placeholder="e.g. Includes soak-off, shaping and gel colour. Nail art is extra." value={details} onChange={e => setDetails(e.target.value)} /></div>
 <button className="btn btn-solid" style={{padding:'12px 24px'}} onClick={addService}>Add service</button>
 </div>
 <p className="sub" style={{margin:'4px 0 16px'}}>Deposits are set once for your whole studio in Appointment settings.</p>
@@ -914,7 +916,9 @@ return (
 <div className="price-row price-head"><div>Service</div><div>Price (AUD)</div></div>
 {rows.map(r => (
 <div className="price-row" key={r.id}>
-<div><div className="pname">{r.name}</div>{r.duration_mins && <span className="pmeta">{r.duration_mins} min</span>}</div>
+<div><div className="pname">{r.name}</div>{r.duration_mins && <span className="pmeta">{r.duration_mins} min</span>}
+<input type="text" defaultValue={r.details || ''} placeholder="Add details (optional)" style={{display:'block', marginTop:6, width:'100%', maxWidth:460, fontSize:15, padding:'7px 10px', border:'1px solid var(--border)', borderRadius:6, fontFamily:'inherit', background:'transparent'}}
+onBlur={async e => { const v = e.target.value.trim() || null; if (v !== (r.details || null)) { await supabase.from('services').update({ details: v }).eq('id', r.id); load(); } }} /></div>
 <div className="pval">${Number(r.price).toFixed(0)} <span style={{fontSize:13, fontWeight:500, color:'var(--ink-soft)'}}>AUD</span></div>
 </div>
 ))}
