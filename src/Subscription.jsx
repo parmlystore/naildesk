@@ -7,6 +7,8 @@ export function Subscription({ studio }) {
   const [busy, setBusy] = useState(false);
   const [period, setPeriod] = useState('month');
   const [error, setError] = useState('');
+  const [note, setNote] = useState('');
+  const [sent, setSent] = useState(false);
 
   const plan = PLAN_LABEL[studio.tier] || 'NailDesk';
   const paid = studio.paid_at ? new Date(studio.paid_at) : null;
@@ -16,6 +18,19 @@ export function Subscription({ studio }) {
   const pilotEnds = started ? new Date(started) : null;
   if (pilotEnds) pilotEnds.setFullYear(pilotEnds.getFullYear() + 5);
   const daysLeft = ends ? Math.ceil((ends - new Date()) / 86400000) : null;
+
+  async function sendEnquiry() {
+    setBusy(true); setError('');
+    try {
+      const res = await fetch('/api/send-support', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: 'cpa', topics: ['Bookkeeping quote: more than 2 statements a month'], message: note, studioName: studio.name, clientName: studio.name, clientEmail: studio.owner_email, clientPhone: '' }),
+      });
+      if (!res.ok) throw new Error('x');
+      setSent(true);
+    } catch (e) { setError('Could not send. Please try again.'); }
+    setBusy(false);
+  }
 
   async function addBookkeeping() {
     setBusy(true); setError('');
@@ -64,10 +79,20 @@ export function Subscription({ studio }) {
             </p>
             <p style={{ margin: '0 0 14px', fontSize: 16 }}>
               <label style={{ marginRight: 18 }}><input type="radio" name="bk" checked={period === 'month'} onChange={() => setPeriod('month')} /> $110 a month</label>
-              <label><input type="radio" name="bk" checked={period === 'quarter'} onChange={() => setPeriod('quarter')} /> $300 a quarter</label>
+              <label style={{ marginRight: 18 }}><input type="radio" name="bk" checked={period === 'quarter'} onChange={() => setPeriod('quarter')} /> $300 a quarter</label>
+              <label><input type="radio" name="bk" checked={period === 'enquiry'} onChange={() => setPeriod('enquiry')} /> More than 2 statements a month? Ask for a quote</label>
             </p>
             {error && <div className="error-msg">{error}</div>}
-            <button className="btn btn-solid" onClick={addBookkeeping} disabled={busy}>{busy ? 'Opening payment page…' : 'Add bookkeeping'}</button>
+            {period === 'enquiry' ? (
+              sent ? <p style={{ margin: 0 }}>Thanks. We have your enquiry and will reply to {studio.owner_email} soon.</p> : (
+                <>
+                  <textarea value={note} onChange={e => setNote(e.target.value)} rows={3} placeholder="How many statements a month (bank, card, Stripe, EFTPOS), and roughly how many transactions?" style={{ width: '100%', maxWidth: 520, padding: '10px 12px', border: '1px solid var(--border)', borderRadius: 6, fontFamily: 'inherit', fontSize: 16, display: 'block', marginBottom: 12 }} />
+                  <button className="btn btn-solid" onClick={sendEnquiry} disabled={busy || !note.trim()}>{busy ? 'Sending…' : 'Send enquiry'}</button>
+                </>
+              )
+            ) : (
+              <button className="btn btn-solid" onClick={addBookkeeping} disabled={busy}>{busy ? 'Opening payment page…' : 'Add bookkeeping'}</button>
+            )}
           </>
         )}
       </div>
