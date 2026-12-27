@@ -547,10 +547,11 @@ return (
 </div>
 )}
 <div className="view-toggle">
-{[['month', 'Month'], ['week', 'Week'], ['list', 'List']].map(([k, l]) => <button key={k} type="button" className={view === k ? 'on' : ''} onClick={() => setView(k)}>{l}</button>)}
+{[['month', 'Month'], ['week', 'Week']].map(([k, l]) => <button key={k} type="button" className={view === k ? 'on' : ''} onClick={() => setView(k)}>{l}</button>)}
 </div>
-{view !== 'list' && <CalendarView rows={rows} events={events} mode={view} onDeleteEvent={deleteEvent} />}
-{view === 'list' && <table>
+<CalendarView rows={rows} events={events} mode={view} onDeleteEvent={deleteEvent} />
+<h3 className="acc-h" style={{marginTop:28}}>All appointments</h3>
+<table>
 <thead><tr><th>Date</th><th>Time</th><th>Service</th><th>Client</th><th>Price</th><th>Deposit</th><th>Status</th></tr></thead>
 <tbody>
 {rows.map(r => (
@@ -558,7 +559,7 @@ return (
 ))}
 {rows.length === 0 && <tr><td colSpan={6}>No appointments yet.</td></tr>}
 </tbody>
-</table>}
+</table>
 </>
 );
 }
