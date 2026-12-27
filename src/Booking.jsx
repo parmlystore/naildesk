@@ -62,7 +62,7 @@ const rescheduleEmail = __q.get('e');
 const [rescheduleInfo, setRescheduleInfo] = useState(null);
 
 const blockedSet = new Set(blockedDates.filter(x => x.all_day !== false).map(x => x.date));
-const dates = nextDays(21).filter(d => !blockedSet.has(fmtDate(d))).slice(0, 7);
+const dates = nextDays(45).filter(d => !blockedSet.has(fmtDate(d))).slice(0, 31);
 const DAILY_SLOTS = generateSlots(settings?.slot_length_mins);
 
 useEffect(() => {
@@ -200,12 +200,13 @@ style={{display:'flex', justifyContent:'space-between', alignItems:'center', pad
 <>
 <span className="eyebrow">Step 2 of 4</span>
 <h1>Pick a time</h1>
-<div style={{display:'flex', gap:8, overflowX:'auto', marginBottom:18}}>
+<div style={{display:'flex', gap:8, flexWrap:'wrap', marginBottom:18}}>
 {dates.map((d, i) => (
 <div key={i} onClick={() => setDateIdx(i)}
 style={{textAlign:'center', padding:'10px 14px', borderRadius:5, cursor:'pointer', flexShrink:0, border: dateIdx === i ? '2px solid var(--pink-dark)' : '1px solid var(--border)', background: dateIdx === i ? 'var(--pink-light)' : 'transparent'}}>
 <div style={{fontSize:'0.68rem', letterSpacing:'0.06em', color:'var(--ink-soft)'}}>{dayLabel(d)}</div>
 <div style={{fontFamily:'var(--fd)', fontWeight:500, fontSize:'1.1rem'}}>{dayNum(d)}</div>
+<div style={{fontSize:'0.68rem', color:'var(--ink-soft)'}}>{d.toLocaleDateString('en-AU', { month: 'short' })}</div>
 </div>
 ))}
 </div>
