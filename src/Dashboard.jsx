@@ -295,7 +295,7 @@ supabase.from('income').select('amount').eq('studio_id', studio.id).gte('date', 
 supabase.from('expenses').select('amount').eq('studio_id', studio.id).gte('date', monthStartStr),
 supabase.from('stock_items').select('id').eq('studio_id', studio.id).lte('qty', 0),
 supabase.from('todos').select('id', { count: 'exact', head: true }).eq('studio_id', studio.id).eq('done', false),
-supabase.from('appointments').select('service_name, appointment_date, appointment_time, created_at').eq('studio_id', studio.id).order('created_at', { ascending: false }).limit(5),
+supabase.from('appointments').select('service_name, client_name, appointment_date, appointment_time, created_at').eq('studio_id', studio.id).order('created_at', { ascending: false }).limit(5),
 ]);
 const incomeTotal = (inc || []).reduce((s, r) => s + Number(r.amount), 0);
 const expenseTotal = (exp || []).reduce((s, r) => s + Number(r.amount), 0);
@@ -329,9 +329,10 @@ return (
 <div className="stat"><div className="num">{stats.openTodos}</div><div className="lbl">Open to-dos</div></div>
 </div>
 <AccountingBox studio={studio} onOpen={() => onOpen('accounting')} />
+<h3 className="acc-h">Recent appointments</h3>
 <div className="activity">
 {recent.map((a, i) => (
-<div className="row" key={i}><span>{a.service_name}, {a.appointment_date} {a.appointment_time}</span><span>booked</span></div>
+<div className="row" key={i}><span><strong>{new Date(a.appointment_date + 'T00:00:00').toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}, {String(a.appointment_time).slice(0, 5)}</strong> · {a.service_name}{a.client_name ? ', ' + a.client_name : ''}</span><span>booked</span></div>
 ))}
 {recent.length === 0 && <div className="row"><span>No appointments yet</span><span></span></div>}
 </div>
