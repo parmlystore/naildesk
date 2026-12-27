@@ -35,7 +35,7 @@ export default async function handler(req, res) {
           body: `Hi! Please upload your ${label} bank statement (CSV or PDF) in this tab. We reply within 5 business days of receiving a complete statement.`,
         });
         await sendEmail(s.owner_email, `Please upload your ${label} bank statement`, wrap(`Your ${label} statement`,
-          `<p>Hi ${esc(s.name)},</p><p>It's the start of the month. Please log in and upload your ${esc(label)} bank statement (CSV or PDF) in the <strong>Accounting</strong> tab.</p><p><a href="${APP_URL}">${APP_URL}</a></p>`));
+          `<p>Hi ${esc(s.name)},</p><p>It's the start of the month. Please log in and upload your ${esc(label)} bank statement (CSV or PDF) in the <strong>Bookkeeping</strong> tab.</p><p><a href="${APP_URL}/login">${APP_URL}/login</a></p>`));
         log.reminders++;
       }
 
@@ -43,7 +43,7 @@ export default async function handler(req, res) {
         const { data: p } = await db.from('accounting_periods').select('status').eq('studio_id', s.id).eq('month', month).maybeSingle();
         if (p && p.status === 'due' && await claim(s.id, 'nudge', month)) {
           await sendEmail(s.owner_email, `Reminder: ${label} statement`, wrap('Still waiting for your statement',
-            `<p>Hi ${esc(s.name)},</p><p>We haven't received your ${esc(label)} statement yet. Upload it in the <strong>Accounting</strong> tab when you can.</p><p><a href="${APP_URL}">${APP_URL}</a></p>`));
+            `<p>Hi ${esc(s.name)},</p><p>We haven't received your ${esc(label)} statement yet. Upload it in the <strong>Bookkeeping</strong> tab when you can.</p><p><a href="${APP_URL}/login">${APP_URL}/login</a></p>`));
           log.nudges++;
         }
       }

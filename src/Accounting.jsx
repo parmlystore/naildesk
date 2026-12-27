@@ -176,7 +176,7 @@ export function AccountingBox({ studio, onOpen }) {
           {unread > 0 && <span className="tag low" style={{ marginLeft: 8 }}>{unread} new {unread === 1 ? 'reply' : 'replies'}</span>}
         </div>
         <p className="sub" style={{ margin: '4px 0 0' }}>
-          {needsAction ? 'Upload last month’s bank statement (CSV or PDF) to start your reconciliation.' : 'Open Bookkeeping to see progress and messages.'}
+          {needsAction ? 'Upload last month’s bank statement (CSV or PDF) to start your bookkeeping.' : 'Open Bookkeeping to see progress and messages.'}
         </p>
       </div>
       <button className="btn btn-solid" onClick={onOpen}>{needsAction ? 'Upload statement' : 'Open'}</button>
@@ -216,7 +216,7 @@ export function Accounting({ studio, onOpen }) {
         <div className="page-head">
           <span className="eyebrow">Bookkeeping</span>
           <h1>Bookkeeping by a qualified CPA</h1>
-          <p className="sub">Upload your bank statement each month. A CPA matches it to your NailDesk records and sends back a reconciled file.</p>
+          <p className="sub">Upload your bank statement each month. A CPA matches it to your NailDesk records and sends back your finished bookkeeping file.</p>
         </div>
         <div className="acc-card">
           <ul className="acc-list">

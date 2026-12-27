@@ -1,4 +1,4 @@
-// Emails triggered by actions in the Accounting tab. The caller must be logged in.
+// Emails triggered by actions in the Bookkeeping tab. The caller must be logged in.
 // Client actions email Leona; Leona's actions (admin login only) email the client.
 import { db, ADMIN_EMAIL, APP_URL, esc, monthName, sendEmail, wrap } from './_lib.js';
 
@@ -52,15 +52,15 @@ export default async function handler(req, res) {
       let subject, body;
       if (kind === 'admin_result') {
         const label = month ? monthName(month) : 'your';
-        subject = `Your ${label} reconciliation is ready`;
-        body = `<p>Hi ${esc(studio.name)},</p><p>Your reconciled file is ready. Log in to NailDesk, open <strong>Accounting</strong>, and download it.</p><p><a href="${APP_URL}">${APP_URL}</a></p><p style="color:#9C8E84;font-size:12px">Bookkeeping only. This is not tax, GST or BAS advice.</p>`;
+        subject = `Your ${label} bookkeeping is ready`;
+        body = `<p>Hi ${esc(studio.name)},</p><p>Your bookkeeping file is ready. Log in to NailDesk, open <strong>Bookkeeping</strong>, and download it.</p><p><a href="${APP_URL}/login">${APP_URL}/login</a></p><p style="color:#9C8E84;font-size:12px">Bookkeeping only. This is not tax, GST or BAS advice.</p>`;
         await db.from('accounting_messages').insert({
           studio_id: studio.id, sender: 'system',
-          body: `Your ${label} reconciliation is ready. You can download the file above.`,
+          body: `Your ${label} bookkeeping is ready. You can download the file above.`,
         });
       } else {
-        subject = 'New reply about your reconciliation';
-        body = `<p>Hi ${esc(studio.name)},</p><p>You have a new reply in your Accounting messages. Log in to read it.</p><p><a href="${APP_URL}">${APP_URL}</a></p>`;
+        subject = 'New reply about your bookkeeping';
+        body = `<p>Hi ${esc(studio.name)},</p><p>You have a new reply in your Bookkeeping messages. Log in to read it.</p><p><a href="${APP_URL}/login">${APP_URL}/login</a></p>`;
       }
       await sendEmail(studio.owner_email, subject, wrap(subject, body));
       return res.status(200).json({ ok: true });
