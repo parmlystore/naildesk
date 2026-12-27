@@ -18,6 +18,7 @@ const NAV = [
 { key: 'accounting', label: 'Accounting' },
 { key: 'subscription', label: 'Subscription' },
 { key: 'support', label: 'Support' },
+{ key: 'settings', label: 'Settings' },
 ];
 
 const PLANS = [
@@ -82,8 +83,50 @@ return (
 {page === 'accounting' && <Accounting studio={studio} />}
 {page === 'subscription' && <Subscription studio={studio} />}
 {page === 'support' && <Support studio={studio} session={session} />}
+{page === 'settings' && <StudioSettings studio={studio} onSaved={setStudio} />}
 </div>
 </div>
+);
+}
+
+function StudioSettings({ studio, onSaved }) {
+const [name, setName] = useState(studio.name || '');
+const [abn, setAbn] = useState(studio.abn || '');
+const [address, setAddress] = useState(studio.address || '');
+const [error, setError] = useState('');
+const [saved, setSaved] = useState(false);
+const [busy, setBusy] = useState(false);
+
+async function save() {
+setError('');
+const cleanAbn = abn.replace(/\s/g, '');
+if (!name.trim()) { setError('Studio name cannot be empty.'); return; }
+if (cleanAbn && !/^\d{11}$/.test(cleanAbn)) { setError('An ABN has 11 digits. Leave it blank if you do not have one.'); return; }
+setBusy(true);
+const patch = { name: name.trim(), abn: cleanAbn || null, address: address.trim() || null };
+const { error: err } = await supabase.from('studios').update(patch).eq('id', studio.id);
+setBusy(false);
+if (err) { setError('Could not save. Please try again.'); return; }
+onSaved({ ...studio, ...patch });
+setSaved(true); setTimeout(() => setSaved(false), 2500);
+}
+
+return (
+<>
+<div className="page-head"><span className="eyebrow">Settings</span><h1>Studio settings</h1></div>
+<div className="settings-card">
+<div className="settings-card-head">Your studio</div>
+<div className="field"><label>Studio name</label><input value={name} onChange={e => setName(e.target.value)} /></div>
+<div className="field"><label>ABN (optional)</label><input inputMode="numeric" placeholder="11 digits" value={abn} onChange={e => setAbn(e.target.value)} /></div>
+<div className="field"><label>Studio address</label><textarea rows="2" placeholder="Street, suburb, state, postcode" value={address} onChange={e => setAddress(e.target.value)} style={{width:'100%', padding:'11px 13px', border:'1px solid var(--border)', borderRadius:6, fontFamily:'inherit', fontSize:16}} /></div>
+<p className="sub" style={{margin:'0 0 14px'}}>The address is shown in the confirmation email your clients get when they book.</p>
+{error && <div className="error-msg">{error}</div>}
+<div style={{display:'flex', alignItems:'center', gap:14}}>
+<button type="button" className="btn btn-solid" style={{padding:'12px 24px', fontSize:16}} onClick={save} disabled={busy}>{busy ? 'Saving…' : 'Save settings'}</button>
+{saved && <span style={{color:'var(--green)', fontWeight:600}}>✓ Saved</span>}
+</div>
+</div>
+</>
 );
 }
 

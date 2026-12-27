@@ -15,7 +15,7 @@ export default async function handler(req, res) {
   if (!(await claim(a.studio_id, 'booking_confirm', ref))) return res.status(200).json({ ok: true, already: true });
 
   const [{ data: studio }, { data: bs }, { data: svc }] = await Promise.all([
-    db.from('studios').select('name,owner_email,booking_slug').eq('id', a.studio_id).maybeSingle(),
+    db.from('studios').select('name,owner_email,booking_slug,address').eq('id', a.studio_id).maybeSingle(),
     db.from('booking_settings').select('*').eq('studio_id', a.studio_id).maybeSingle(),
     a.service_id ? db.from('services').select('deposit_info').eq('id', a.service_id).maybeSingle() : Promise.resolve({ data: null }),
   ]);
@@ -32,7 +32,7 @@ export default async function handler(req, res) {
   const manage = `${APP_URL}/manage?ref=${encodeURIComponent(a.reference)}&e=${encodeURIComponent(a.client_email)}`;
   const body = `<p>Hi ${esc(a.client_name)},</p>
     <p>Your booking is confirmed.</p>
-    <p><strong>${esc(a.service_name)}</strong><br>${esc(when)}<br>${esc(studio.name)}</p>
+    <p><strong>${esc(a.service_name)}</strong><br>${esc(when)}<br>${esc(studio.name)}</p>${studio.address ? `<p><strong>Address:</strong><br>${esc(studio.address).replace(/\n/g, '<br>')}</p>` : ''}
     <p>Booking reference: <strong>${esc(a.reference)}</strong></p>${deposit}${note}
     <p>To cancel or change your booking, <a href="${manage}">use this link</a>.</p>`;
 
