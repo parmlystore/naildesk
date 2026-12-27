@@ -702,7 +702,6 @@ const [rows, setRows] = useState([]);
 const [name, setName] = useState('');
 const [price, setPrice] = useState('');
 const [duration, setDuration] = useState('');
-const [deposit, setDeposit] = useState('');
 
 async function load() {
 const { data } = await supabase.from('services').select('*').eq('studio_id', studio.id).order('created_at');
@@ -712,30 +711,27 @@ useEffect(() => { load(); }, [studio]);
 
 async function addService() {
 if (!name || !price) return;
-await supabase.from('services').insert({ studio_id: studio.id, name, price: Number(price), duration_mins: duration ? Number(duration) : 60, deposit_info: deposit.trim() || null });
-setName(''); setPrice(''); setDuration(''); setDeposit('');
+await supabase.from('services').insert({ studio_id: studio.id, name, price: Number(price), duration_mins: duration ? Number(duration) : 60 });
+setName(''); setPrice(''); setDuration('');
 load();
 }
 
 return (
 <>
 <div className="page-head"><span className="eyebrow">Price list</span><h1>Services and prices</h1></div>
-<div className="inline-form">
-<input type="text" placeholder="Service name" value={name} onChange={e => setName(e.target.value)} />
-<input type="number" placeholder="Duration (mins)" value={duration} onChange={e => setDuration(e.target.value)} style={{maxWidth:160}} />
-<input type="number" placeholder="Price" value={price} onChange={e => setPrice(e.target.value)} style={{maxWidth:120}} />
-<input type="text" placeholder="Deposit link or PayID (optional)" value={deposit} onChange={e => setDeposit(e.target.value)} />
-<button className="btn btn-solid" onClick={addService}>Add</button>
+<div className="inline-form" style={{alignItems:'flex-end'}}>
+<div className="field" style={{margin:0, flex:1, minWidth:200}}><label>Service name</label><input type="text" placeholder="e.g. Gel manicure" value={name} onChange={e => setName(e.target.value)} /></div>
+<div className="field" style={{margin:0, width:150}}><label>Duration (mins)</label><input type="number" placeholder="60" value={duration} onChange={e => setDuration(e.target.value)} /></div>
+<div className="field" style={{margin:0, width:120}}><label>Price ($)</label><input type="number" placeholder="65" value={price} onChange={e => setPrice(e.target.value)} /></div>
+<button className="btn btn-solid" style={{padding:'12px 24px'}} onClick={addService}>Add service</button>
 </div>
-<p className="sub" style={{fontSize: '0.92rem', margin:'4px 0 16px'}}>Paste a payment link or your PayID. It is shown to the client when they book that service. You mark the deposit as paid on the Bookings page.</p>
+<p className="sub" style={{margin:'4px 0 16px'}}>Deposits are set once for your whole studio in Booking settings.</p>
 <div className="price-sheet">
 <h2 style={{fontFamily:'var(--fd)', fontWeight:600, marginBottom:20}}>{studio.name}</h2>
 {rows.map(r => (
 <div className="price-row" key={r.id}>
 <div><div className="pname">{r.name}</div>{r.duration_mins && <span className="pmeta">{r.duration_mins} min</span>}</div>
 <div className="pval">${Number(r.price).toFixed(0)}</div>
-<input type="text" defaultValue={r.deposit_info || ''} placeholder="Deposit link or PayID" style={{gridColumn:'1 / -1', marginTop:6, fontSize: '0.92rem'}}
-onBlur={async e => { const v = e.target.value.trim() || null; if (v !== (r.deposit_info || null)) { await supabase.from('services').update({ deposit_info: v }).eq('id', r.id); load(); } }} />
 </div>
 ))}
 {rows.length === 0 && <p className="sub">No services yet. Add one above.</p>}
