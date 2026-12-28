@@ -463,7 +463,9 @@ const [rows, setRows] = useState([]);
 const [completing, setCompleting] = useState(null);
 const [recorded, setRecorded] = useState([]);
 const [doneMsg, setDoneMsg] = useState('');
-const [sortBy, setSortBy] = useState('near');
+const [sortCol, setSortCol] = useState(null);
+const [sortDir, setSortDir] = useState('asc');
+function clickSort(col) { if (sortCol === col) setSortDir(sortDir === 'asc' ? 'desc' : 'asc'); else { setSortCol(col); setSortDir('asc'); } }
 const [cMethod, setCMethod] = useState('Cash');
 const [cAmount, setCAmount] = useState('');
 const [cOther, setCOther] = useState('');
@@ -554,9 +556,13 @@ load();
 
 const todayStr = new Date().toLocaleDateString("en-CA", { timeZone: "Australia/Sydney" });
 const keyOf = r => String(r.appointment_date) + " " + String(r.appointment_time);
+const sortVal = (r, c) => c === 'date' ? keyOf(r) : c === 'time' ? String(r.appointment_time) : c === 'service' ? String(r.service_name || '').toLowerCase() : c === 'client' ? String(r.client_name || '').toLowerCase() : c === 'price' ? Number(r.price) : c === 'deposit' ? (r.deposit_paid ? 1 : 0) : c === 'status' ? (r.status === 'completed' ? 2 : r.status === 'confirmed' ? 1 : 0) : '';
 const sortedRows = rows.slice().sort((a, b) => {
-  if (sortBy === "new") return keyOf(b).localeCompare(keyOf(a));
-  if (sortBy === "old") return keyOf(a).localeCompare(keyOf(b));
+  if (sortCol) {
+    const x = sortVal(a, sortCol), y = sortVal(b, sortCol);
+    const c = typeof x === 'number' ? x - y : String(x).localeCompare(String(y));
+    return (sortDir === 'asc' ? c : -c) || keyOf(a).localeCompare(keyOf(b));
+  }
   const au = String(a.appointment_date) >= todayStr, bu = String(b.appointment_date) >= todayStr;
   if (au !== bu) return au ? -1 : 1;
   return au ? keyOf(a).localeCompare(keyOf(b)) : keyOf(b).localeCompare(keyOf(a));
@@ -620,10 +626,7 @@ return (
 <CalendarView rows={rows} events={events} mode={view} onDeleteEvent={deleteEvent} />
 <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', gap:12, flexWrap:'wrap', marginTop:28}}>
 <h3 className="acc-h" style={{margin:0}}>All appointments</h3>
-<label style={{display:'flex', alignItems:'center', gap:8, fontSize:'0.95rem'}}>Sort by
-<select value={sortBy} onChange={e => setSortBy(e.target.value)} style={{width:'auto'}}>
-<option value="near">Closest to today</option><option value="new">Newest first</option><option value="old">Oldest first</option>
-</select></label>
+{sortCol ? <button className="btn btn-outline btn-sm" onClick={() => setSortCol(null)}>Back to closest to today</button> : <span style={{fontSize:'0.9rem', color:'var(--ink-soft)'}}>Closest to today first. Click a column title to sort.</span>}
 </div>
 {doneMsg && <div className="booking-banner" style={{marginBottom:16, display:'flex', justifyContent:'space-between', gap:12}}><span>{doneMsg}</span><button className="btn btn-outline btn-sm" onClick={() => setDoneMsg('')}>OK</button></div>}
 {completing && (
@@ -643,7 +646,7 @@ return (
 </div>
 )}
 <table>
-<thead><tr><th>Date</th><th>Time</th><th>Service</th><th>Client</th><th>Price</th><th>Deposit</th><th>Status</th></tr></thead>
+<thead><tr><th onClick={() => clickSort('date')} style={{cursor:'pointer', userSelect:'none', whiteSpace:'nowrap'}}>Date <span style={{opacity: sortCol === 'date' ? 1 : 0.3}}>{sortCol === 'date' ? (sortDir === 'asc' ? '▲' : '▼') : '⇅'}</span></th><th onClick={() => clickSort('time')} style={{cursor:'pointer', userSelect:'none', whiteSpace:'nowrap'}}>Time <span style={{opacity: sortCol === 'time' ? 1 : 0.3}}>{sortCol === 'time' ? (sortDir === 'asc' ? '▲' : '▼') : '⇅'}</span></th><th onClick={() => clickSort('service')} style={{cursor:'pointer', userSelect:'none', whiteSpace:'nowrap'}}>Service <span style={{opacity: sortCol === 'service' ? 1 : 0.3}}>{sortCol === 'service' ? (sortDir === 'asc' ? '▲' : '▼') : '⇅'}</span></th><th onClick={() => clickSort('client')} style={{cursor:'pointer', userSelect:'none', whiteSpace:'nowrap'}}>Client <span style={{opacity: sortCol === 'client' ? 1 : 0.3}}>{sortCol === 'client' ? (sortDir === 'asc' ? '▲' : '▼') : '⇅'}</span></th><th onClick={() => clickSort('price')} style={{cursor:'pointer', userSelect:'none', whiteSpace:'nowrap'}}>Price <span style={{opacity: sortCol === 'price' ? 1 : 0.3}}>{sortCol === 'price' ? (sortDir === 'asc' ? '▲' : '▼') : '⇅'}</span></th><th onClick={() => clickSort('deposit')} style={{cursor:'pointer', userSelect:'none', whiteSpace:'nowrap'}}>Deposit <span style={{opacity: sortCol === 'deposit' ? 1 : 0.3}}>{sortCol === 'deposit' ? (sortDir === 'asc' ? '▲' : '▼') : '⇅'}</span></th><th onClick={() => clickSort('status')} style={{cursor:'pointer', userSelect:'none', whiteSpace:'nowrap'}}>Status <span style={{opacity: sortCol === 'status' ? 1 : 0.3}}>{sortCol === 'status' ? (sortDir === 'asc' ? '▲' : '▼') : '⇅'}</span></th></tr></thead>
 <tbody>
 {sortedRows.map(r => (
 <tr key={r.id}><td>{r.appointment_date}</td><td>{String(r.appointment_time).slice(0, 5)}</td><td>{r.service_name}</td><td><div style={{fontWeight:600}}>{r.client_name}</div><div style={{fontSize:14, color:'var(--ink-soft)', lineHeight:1.5}}>{r.client_phone ? <div>{r.client_phone}</div> : null}{r.client_email ? <div style={{wordBreak:'break-all'}}>{r.client_email}</div> : null}{!r.client_phone && !r.client_email ? <div>No contact details</div> : null}<div style={{fontSize:12}}>Ref {r.reference}</div></div></td><td>${Number(r.price).toFixed(0)}</td><td>{r.status !== 'cancelled' && <button className="btn btn-outline btn-sm" onClick={async () => { await supabase.from('appointments').update({ deposit_paid: !r.deposit_paid }).eq('id', r.id); load(); }}>{r.deposit_paid ? 'Paid' : 'Mark paid'}</button>}</td><td>{r.status === 'confirmed' && r.appointment_date <= new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' }) ? <button className="btn btn-outline btn-sm" onClick={() => { setCompleting(r); setCAmount(String(r.price)); setCErr(''); }}>Mark complete</button> : r.status === 'confirmed' ? 'upcoming' : r.status === 'completed' ? <span>completed{recorded.includes(r.id) && <span style={{display:'block', color:'var(--pink-dark)', fontSize:'0.85rem', fontWeight:600}}>✓ In Income &amp; Expenses</span>}</span> : r.status}</td></tr>
