@@ -463,6 +463,7 @@ const [rows, setRows] = useState([]);
 const [completing, setCompleting] = useState(null);
 const [recorded, setRecorded] = useState([]);
 const [doneMsg, setDoneMsg] = useState('');
+const [sortBy, setSortBy] = useState('near');
 const [cMethod, setCMethod] = useState('Cash');
 const [cOther, setCOther] = useState('');
 const [cLast4, setCLast4] = useState('');
@@ -548,6 +549,15 @@ setNewApptClientName(''); setNewApptClientPhone(''); setNewApptClientEmail(''); 
 load();
 }
 
+const todayStr = new Date().toLocaleDateString("en-CA", { timeZone: "Australia/Sydney" });
+const keyOf = r => String(r.appointment_date) + " " + String(r.appointment_time);
+const sortedRows = rows.slice().sort((a, b) => {
+  if (sortBy === "new") return keyOf(b).localeCompare(keyOf(a));
+  if (sortBy === "old") return keyOf(a).localeCompare(keyOf(b));
+  const au = String(a.appointment_date) >= todayStr, bu = String(b.appointment_date) >= todayStr;
+  if (au !== bu) return au ? -1 : 1;
+  return au ? keyOf(a).localeCompare(keyOf(b)) : keyOf(b).localeCompare(keyOf(a));
+});
 return (
 <>
 <div className="page-head" style={{display:'flex', justifyContent:'space-between', alignItems:'flex-start'}}>
@@ -605,7 +615,13 @@ return (
 {[['month', 'Month'], ['week', 'Week']].map(([k, l]) => <button key={k} type="button" className={view === k ? 'on' : ''} onClick={() => setView(k)}>{l}</button>)}
 </div>
 <CalendarView rows={rows} events={events} mode={view} onDeleteEvent={deleteEvent} />
-<h3 className="acc-h" style={{marginTop:28}}>All appointments</h3>
+<div style={{display:'flex', justifyContent:'space-between', alignItems:'center', gap:12, flexWrap:'wrap', marginTop:28}}>
+<h3 className="acc-h" style={{margin:0}}>All appointments</h3>
+<label style={{display:'flex', alignItems:'center', gap:8, fontSize:'0.95rem'}}>Sort by
+<select value={sortBy} onChange={e => setSortBy(e.target.value)} style={{width:'auto'}}>
+<option value="near">Closest to today</option><option value="new">Newest first</option><option value="old">Oldest first</option>
+</select></label>
+</div>
 {doneMsg && <div className="booking-banner" style={{marginBottom:16, display:'flex', justifyContent:'space-between', gap:12}}><span>{doneMsg}</span><button className="btn btn-outline btn-sm" onClick={() => setDoneMsg('')}>OK</button></div>}
 {completing && (
 <div className="settings-card" style={{marginBottom:16, border:'2px solid var(--pink-dark)'}}>
@@ -625,7 +641,7 @@ return (
 <table>
 <thead><tr><th>Date</th><th>Time</th><th>Service</th><th>Client</th><th>Price</th><th>Deposit</th><th>Status</th></tr></thead>
 <tbody>
-{rows.map(r => (
+{sortedRows.map(r => (
 <tr key={r.id}><td>{r.appointment_date}</td><td>{String(r.appointment_time).slice(0, 5)}</td><td>{r.service_name}</td><td><div style={{fontWeight:600}}>{r.client_name}</div><div style={{fontSize:14, color:'var(--ink-soft)', lineHeight:1.5}}>{r.client_phone ? <div>{r.client_phone}</div> : null}{r.client_email ? <div style={{wordBreak:'break-all'}}>{r.client_email}</div> : null}{!r.client_phone && !r.client_email ? <div>No contact details</div> : null}<div style={{fontSize:12}}>Ref {r.reference}</div></div></td><td>${Number(r.price).toFixed(0)}</td><td>{r.status !== 'cancelled' && <button className="btn btn-outline btn-sm" onClick={async () => { await supabase.from('appointments').update({ deposit_paid: !r.deposit_paid }).eq('id', r.id); load(); }}>{r.deposit_paid ? 'Paid' : 'Mark paid'}</button>}</td><td>{r.status === 'confirmed' && r.appointment_date <= new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' }) ? <button className="btn btn-outline btn-sm" onClick={() => { setCompleting(r); setCErr(''); }}>Mark complete</button> : r.status === 'confirmed' ? 'upcoming' : r.status === 'completed' ? <span>completed{recorded.includes(r.id) && <span style={{display:'block', color:'var(--pink-dark)', fontSize:'0.85rem', fontWeight:600}}>✓ In Income &amp; Expenses</span>}</span> : r.status}</td></tr>
 ))}
 {rows.length === 0 && <tr><td colSpan={7}>No appointments yet.</td></tr>}
