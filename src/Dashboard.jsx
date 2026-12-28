@@ -461,6 +461,8 @@ return (
 function Bookings({ studio }) {
 const [rows, setRows] = useState([]);
 const [completing, setCompleting] = useState(null);
+const [recorded, setRecorded] = useState([]);
+const [doneMsg, setDoneMsg] = useState('');
 const [cMethod, setCMethod] = useState('Cash');
 const [cOther, setCOther] = useState('');
 const [cLast4, setCLast4] = useState('');
@@ -496,9 +498,12 @@ if (error) { setCErr('Could not record the income. Please try again.'); return; 
 }
 await supabase.from('appointments').update({ status: 'completed' }).eq('id', r.id);
 setCompleting(null); setCMethod('Cash'); setCOther(''); setCLast4('');
+setDoneMsg('✓ Recorded in Income & Expenses: $' + Number(r.price).toFixed(0) + ', ' + finalMethod + ' (' + r.client_name + ', ' + r.service_name + '). No need to enter it again.');
 load();
 }
 async function load() {
+const { data: recs } = await supabase.from('income').select('appointment_id').eq('studio_id', studio.id).not('appointment_id', 'is', null);
+setRecorded((recs || []).map(x => x.appointment_id).filter(Boolean));
 const [{ data: appts }, { data: svc }, { data: evs }] = await Promise.all([
 supabase.from('appointments').select('*').eq('studio_id', studio.id).order('appointment_date', { ascending: false }).order('appointment_time'),
 supabase.from('services').select('*').eq('studio_id', studio.id).order('created_at'),
@@ -601,6 +606,7 @@ return (
 </div>
 <CalendarView rows={rows} events={events} mode={view} onDeleteEvent={deleteEvent} />
 <h3 className="acc-h" style={{marginTop:28}}>All appointments</h3>
+{doneMsg && <div className="booking-banner" style={{marginBottom:16, display:'flex', justifyContent:'space-between', gap:12}}><span>{doneMsg}</span><button className="btn btn-outline btn-sm" onClick={() => setDoneMsg('')}>OK</button></div>}
 {completing && (
 <div className="settings-card" style={{marginBottom:16, border:'2px solid var(--pink-dark)'}}>
 <h3 style={{marginTop:0}}>Mark complete: {completing.service_name}, {completing.client_name}</h3>
@@ -620,7 +626,7 @@ return (
 <thead><tr><th>Date</th><th>Time</th><th>Service</th><th>Client</th><th>Price</th><th>Deposit</th><th>Status</th></tr></thead>
 <tbody>
 {rows.map(r => (
-<tr key={r.id}><td>{r.appointment_date}</td><td>{String(r.appointment_time).slice(0, 5)}</td><td>{r.service_name}</td><td><div style={{fontWeight:600}}>{r.client_name}</div><div style={{fontSize:14, color:'var(--ink-soft)', lineHeight:1.5}}>{r.client_phone ? <div>{r.client_phone}</div> : null}{r.client_email ? <div style={{wordBreak:'break-all'}}>{r.client_email}</div> : null}{!r.client_phone && !r.client_email ? <div>No contact details</div> : null}<div style={{fontSize:12}}>Ref {r.reference}</div></div></td><td>${Number(r.price).toFixed(0)}</td><td>{r.status !== 'cancelled' && <button className="btn btn-outline btn-sm" onClick={async () => { await supabase.from('appointments').update({ deposit_paid: !r.deposit_paid }).eq('id', r.id); load(); }}>{r.deposit_paid ? 'Paid' : 'Mark paid'}</button>}</td><td>{r.status === 'confirmed' && r.appointment_date <= new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' }) ? <button className="btn btn-outline btn-sm" onClick={() => { setCompleting(r); setCErr(''); }}>Mark complete</button> : r.status === 'confirmed' ? 'upcoming' : r.status}</td></tr>
+<tr key={r.id}><td>{r.appointment_date}</td><td>{String(r.appointment_time).slice(0, 5)}</td><td>{r.service_name}</td><td><div style={{fontWeight:600}}>{r.client_name}</div><div style={{fontSize:14, color:'var(--ink-soft)', lineHeight:1.5}}>{r.client_phone ? <div>{r.client_phone}</div> : null}{r.client_email ? <div style={{wordBreak:'break-all'}}>{r.client_email}</div> : null}{!r.client_phone && !r.client_email ? <div>No contact details</div> : null}<div style={{fontSize:12}}>Ref {r.reference}</div></div></td><td>${Number(r.price).toFixed(0)}</td><td>{r.status !== 'cancelled' && <button className="btn btn-outline btn-sm" onClick={async () => { await supabase.from('appointments').update({ deposit_paid: !r.deposit_paid }).eq('id', r.id); load(); }}>{r.deposit_paid ? 'Paid' : 'Mark paid'}</button>}</td><td>{r.status === 'confirmed' && r.appointment_date <= new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' }) ? <button className="btn btn-outline btn-sm" onClick={() => { setCompleting(r); setCErr(''); }}>Mark complete</button> : r.status === 'confirmed' ? 'upcoming' : r.status === 'completed' ? <span>completed{recorded.includes(r.id) && <span style={{display:'block', color:'var(--pink-dark)', fontSize:'0.85rem', fontWeight:600}}>✓ In Income &amp; Expenses</span>}</span> : r.status}</td></tr>
 ))}
 {rows.length === 0 && <tr><td colSpan={7}>No appointments yet.</td></tr>}
 </tbody>
@@ -965,7 +971,7 @@ return (
 <thead><tr><th>Date</th><th>Description</th><th>Paid by</th><th>Amount</th></tr></thead>
 <tbody>
 {rows.map((r, i) => (
-<tr key={i}><td>{new Date(r.date).toLocaleDateString('en-AU')}</td><td>{r.label}</td><td>{r.method ? r.method + (r.last4 ? ' ••' + r.last4 : '') : '-'}</td>
+<tr key={i}><td>{new Date(r.date).toLocaleDateString('en-AU')}</td><td>{r.label}{r.appointment_id && <span style={{marginLeft:8, fontSize:'0.8rem', color:'var(--ink-soft)', border:'1px solid var(--border)', borderRadius:999, padding:'1px 8px', whiteSpace:'nowrap'}}>From appointment</span>}</td><td>{r.method ? r.method + (r.last4 ? ' ••' + r.last4 : '') : '-'}</td>
 <td className={r.kind === 'income' ? 'amt-in' : 'amt-out'}>{r.kind === 'income' ? '+' : '−'}${Number(r.amount).toFixed(0)}</td></tr>
 ))}
 </tbody>

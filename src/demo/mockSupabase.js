@@ -35,7 +35,8 @@ class Query {
   delete() { this.op = 'delete'; return this; }
   upsert(p, o = {}) { this.op = 'upsert'; this.payload = p; this.conflict = o.onConflict || 'id'; return this; }
   eq(c, v) { this.filters.push(r => r[c] === v); return this; }
-  neq(c, v) { this.filters.push(r => r[c] !== v); return this; }
+  neq(c, v) { this.filters.push(r => (v === null ? r[c] != null : r[c] !== v)); return this; }
+  not(c, _op, v) { this.filters.push(r => (v === null ? r[c] != null : r[c] !== v)); return this; }
   gte(c, v) { this.filters.push(r => r[c] != null && cmp(r[c], v) >= 0); return this; }
   lte(c, v) { this.filters.push(r => r[c] != null && cmp(r[c], v) <= 0); return this; }
   gt(c, v) { this.filters.push(r => r[c] != null && cmp(r[c], v) > 0); return this; }
