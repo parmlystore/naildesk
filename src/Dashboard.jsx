@@ -465,6 +465,7 @@ const [recorded, setRecorded] = useState([]);
 const [doneMsg, setDoneMsg] = useState('');
 const [sortBy, setSortBy] = useState('near');
 const [cMethod, setCMethod] = useState('Cash');
+const [cAmount, setCAmount] = useState('');
 const [cOther, setCOther] = useState('');
 const [cLast4, setCLast4] = useState('');
 const [cErr, setCErr] = useState('');
@@ -490,16 +491,18 @@ const [evNotes, setEvNotes] = useState('');
 async function completeAppt() {
 const r = completing; if (!r) return;
 setCErr('');
+const got = Number(cAmount);
+if (!(got > 0)) { setCErr('Enter the amount you received.'); return; }
 const finalMethod = cMethod === 'Other' && cOther.trim() ? cOther.trim() : cMethod;
 const needs4 = cMethod === 'Card' || cMethod === 'Bank transfer';
 const { data: had } = await supabase.from('income').select('id').eq('appointment_id', r.id).limit(1);
 if (!had || had.length === 0) {
-const { error } = await supabase.from('income').insert({ studio_id: studio.id, appointment_id: r.id, date: r.appointment_date, type: r.service_name + (r.client_name ? ' - ' + r.client_name : ''), amount: Number(r.price), method: finalMethod, last4: needs4 && cLast4 ? cLast4 : null });
+const { error } = await supabase.from('income').insert({ studio_id: studio.id, appointment_id: r.id, date: r.appointment_date, type: r.service_name + (r.client_name ? ' - ' + r.client_name : ''), amount: got, method: finalMethod, last4: needs4 && cLast4 ? cLast4 : null });
 if (error) { setCErr('Could not record the income. Please try again.'); return; }
 }
 await supabase.from('appointments').update({ status: 'completed' }).eq('id', r.id);
 setCompleting(null); setCMethod('Cash'); setCOther(''); setCLast4('');
-setDoneMsg('✓ Recorded in Income & Expenses: $' + Number(r.price).toFixed(0) + ', ' + finalMethod + ' (' + r.client_name + ', ' + r.service_name + '). No need to enter it again.');
+setDoneMsg('✓ Recorded in Income & Expenses: $' + got.toFixed(2).replace(/\.00$/, '') + ', ' + finalMethod + ' (' + r.client_name + ', ' + r.service_name + '). No need to enter it again.');
 load();
 }
 async function load() {
@@ -626,7 +629,8 @@ return (
 {completing && (
 <div className="settings-card" style={{marginBottom:16, border:'2px solid var(--pink-dark)'}}>
 <h3 style={{marginTop:0}}>Mark complete: {completing.service_name}, {completing.client_name}</h3>
-<p style={{color:'var(--ink-soft)', marginTop:0}}>This adds ${Number(completing.price).toFixed(0)} to Income, dated {completing.appointment_date}. The full price is recorded, deposit included.</p>
+<p style={{color:'var(--ink-soft)', marginTop:0}}>Booked price: ${Number(completing.price).toFixed(0)}. Enter what you actually received, including add-ons or tips and the deposit. This amount goes into Income, dated {completing.appointment_date}.</p>
+<div className="field"><label>Amount received (AUD)</label><input inputMode="decimal" value={cAmount} onChange={e => setCAmount(e.target.value.replace(/[^0-9.]/g, ''))} style={{maxWidth:180}} /></div>
 <div className="field"><label>How did they pay?</label>
 <select value={cMethod} onChange={e => setCMethod(e.target.value)}><option>Cash</option><option>Bank transfer</option><option>Card</option><option>Petty cash</option><option>Other</option></select></div>
 {cMethod === 'Other' && <div className="field"><label>Payment method</label><input type="text" maxLength={40} value={cOther} onChange={e => setCOther(e.target.value)} /></div>}
@@ -642,7 +646,7 @@ return (
 <thead><tr><th>Date</th><th>Time</th><th>Service</th><th>Client</th><th>Price</th><th>Deposit</th><th>Status</th></tr></thead>
 <tbody>
 {sortedRows.map(r => (
-<tr key={r.id}><td>{r.appointment_date}</td><td>{String(r.appointment_time).slice(0, 5)}</td><td>{r.service_name}</td><td><div style={{fontWeight:600}}>{r.client_name}</div><div style={{fontSize:14, color:'var(--ink-soft)', lineHeight:1.5}}>{r.client_phone ? <div>{r.client_phone}</div> : null}{r.client_email ? <div style={{wordBreak:'break-all'}}>{r.client_email}</div> : null}{!r.client_phone && !r.client_email ? <div>No contact details</div> : null}<div style={{fontSize:12}}>Ref {r.reference}</div></div></td><td>${Number(r.price).toFixed(0)}</td><td>{r.status !== 'cancelled' && <button className="btn btn-outline btn-sm" onClick={async () => { await supabase.from('appointments').update({ deposit_paid: !r.deposit_paid }).eq('id', r.id); load(); }}>{r.deposit_paid ? 'Paid' : 'Mark paid'}</button>}</td><td>{r.status === 'confirmed' && r.appointment_date <= new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' }) ? <button className="btn btn-outline btn-sm" onClick={() => { setCompleting(r); setCErr(''); }}>Mark complete</button> : r.status === 'confirmed' ? 'upcoming' : r.status === 'completed' ? <span>completed{recorded.includes(r.id) && <span style={{display:'block', color:'var(--pink-dark)', fontSize:'0.85rem', fontWeight:600}}>✓ In Income &amp; Expenses</span>}</span> : r.status}</td></tr>
+<tr key={r.id}><td>{r.appointment_date}</td><td>{String(r.appointment_time).slice(0, 5)}</td><td>{r.service_name}</td><td><div style={{fontWeight:600}}>{r.client_name}</div><div style={{fontSize:14, color:'var(--ink-soft)', lineHeight:1.5}}>{r.client_phone ? <div>{r.client_phone}</div> : null}{r.client_email ? <div style={{wordBreak:'break-all'}}>{r.client_email}</div> : null}{!r.client_phone && !r.client_email ? <div>No contact details</div> : null}<div style={{fontSize:12}}>Ref {r.reference}</div></div></td><td>${Number(r.price).toFixed(0)}</td><td>{r.status !== 'cancelled' && <button className="btn btn-outline btn-sm" onClick={async () => { await supabase.from('appointments').update({ deposit_paid: !r.deposit_paid }).eq('id', r.id); load(); }}>{r.deposit_paid ? 'Paid' : 'Mark paid'}</button>}</td><td>{r.status === 'confirmed' && r.appointment_date <= new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' }) ? <button className="btn btn-outline btn-sm" onClick={() => { setCompleting(r); setCAmount(String(r.price)); setCErr(''); }}>Mark complete</button> : r.status === 'confirmed' ? 'upcoming' : r.status === 'completed' ? <span>completed{recorded.includes(r.id) && <span style={{display:'block', color:'var(--pink-dark)', fontSize:'0.85rem', fontWeight:600}}>✓ In Income &amp; Expenses</span>}</span> : r.status}</td></tr>
 ))}
 {rows.length === 0 && <tr><td colSpan={7}>No appointments yet.</td></tr>}
 </tbody>
